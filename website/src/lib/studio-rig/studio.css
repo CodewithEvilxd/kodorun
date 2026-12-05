@@ -1,0 +1,216 @@
+/* KodoRun Studio Rig OKLab 3-point PBR-like SVG tokens (adapted from Visualize/src/rig/rig.css) */
+.kr-studio-rig {
+  --stage: #f5f4f2;
+  --ink: #0f172a;
+  --rig-ink: #161b26;
+  --rig-sil-w: 1.35px;
+  --rig-crease-w: 0.65px;
+  --rig-shine: #ffffff;
+  --rig-shine-w: 1.25px;
+  --rig-rim: #dbeafe;
+  --rig-rim-w: 0.9px;
+  --rig-contact: #0f172a;
+
+  /* Machined metals & architectural chassis materials */
+  --rig-frame-lit: #fcfbf9;
+  --rig-frame-dark: #c8cfd9;
+  --rig-alu-lit: #f4f6fa;
+  --rig-alu-dark: #8c96a8;
+  --rig-steel-lit: #dfe5ee;
+  --rig-steel-dark: #4e586b;
+  --rig-alloy-lit: #ffffff;
+  --rig-alloy-dark: #7d8696;
+  --rig-slate-lit: #6f7c91;
+  --rig-slate-dark: #1d2432;
+  --rig-obsidian-lit: #3f4758;
+  --rig-obsidian-dark: #11151e;
+  --rig-glass-lit: #dbeafe;
+  --rig-glass-dark: #3b82f6;
+
+  /* KodoRun semantic channel materials */
+  --rig-cobalt-lit: #a8c7ff;
+  --rig-cobalt-dark: #0055ff;
+  --rig-teal-lit: #86efac;
+  --rig-teal-dark: #0f7a53;
+  --rig-amber-lit: #fde68a;
+  --rig-amber-dark: #b45309;
+  --recede: 0%;
+}
+
+html.dark .kr-studio-rig {
+  --stage: #0b0b0e;
+  --ink: #e2e8f0;
+  /* Light metallic parts keep dark crisp inner ink lines; obsidian stays dark with silver rim highlights */
+  --rig-ink: #0c1018;
+  --rig-shine: #f8fafc;
+  --rig-rim: #93c5fd;
+  --rig-contact: #000000;
+
+  --rig-frame-lit: #d9e1ec;
+  --rig-frame-dark: #546074;
+  --rig-alu-lit: #e2e8f0;
+  --rig-alu-dark: #475569;
+  --rig-steel-lit: #bcc7d7;
+  --rig-steel-dark: #334155;
+  --rig-alloy-lit: #f1f5f9;
+  --rig-alloy-dark: #64748b;
+  --rig-slate-lit: #5e6d84;
+  --rig-slate-dark: #171d29;
+  --rig-obsidian-lit: #2e3646;
+  --rig-obsidian-dark: #0c0f17;
+  --rig-glass-lit: #93c5fd;
+  --rig-glass-dark: #1d4ed8;
+
+  --rig-cobalt-lit: #93c5fd;
+  --rig-cobalt-dark: #0055ff;
+  --rig-teal-lit: #6ee7b7;
+  --rig-teal-dark: #059669;
+  --rig-amber-lit: #fcd34d;
+  --rig-amber-dark: #b45309;
+}
+
+.rig-m-frame { --rig-a: var(--rig-frame-lit); --rig-b: var(--rig-frame-dark); }
+.rig-m-alu { --rig-a: var(--rig-alu-lit); --rig-b: var(--rig-alu-dark); }
+.rig-m-steel { --rig-a: var(--rig-steel-lit); --rig-b: var(--rig-steel-dark); }
+.rig-m-alloy { --rig-a: var(--rig-alloy-lit); --rig-b: var(--rig-alloy-dark); }
+.rig-m-slate { --rig-a: var(--rig-slate-lit); --rig-b: var(--rig-slate-dark); }
+.rig-m-obsidian { --rig-a: var(--rig-obsidian-lit); --rig-b: var(--rig-obsidian-dark); }
+.rig-m-glass { --rig-a: var(--rig-glass-lit); --rig-b: var(--rig-glass-dark); }
+.rig-m-cobalt { --rig-a: var(--rig-cobalt-lit); --rig-b: var(--rig-cobalt-dark); }
+.rig-m-teal { --rig-a: var(--rig-teal-lit); --rig-b: var(--rig-teal-dark); }
+.rig-m-amber { --rig-a: var(--rig-amber-lit); --rig-b: var(--rig-amber-dark); }
+
+.rig-solid {
+  --rig-lit: color-mix(in oklab, var(--rig-a) calc(100% - var(--recede)), var(--stage));
+  --rig-dark: color-mix(in oklab, var(--rig-b) calc(100% - var(--recede)), var(--stage));
+  --rig-line: color-mix(in oklab, var(--rig-ink) calc(100% - var(--recede)), var(--stage));
+}
+
+.rig-m-glass .rig-face {
+  fill-opacity: 0.72;
+}
+
+.rig-face {
+  stroke: none;
+}
+
+.rig-sil,
+.rig-crease,
+.rig-shine,
+.rig-rim-shine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-sil {
+  stroke: var(--rig-line);
+  stroke-width: var(--rig-sil-w);
+}
+
+/* On Night sky background, give dark obsidian/slate assemblies a subtle luminous steel rim so silhouettes never vanish */
+html.dark .rig-m-obsidian .rig-sil,
+html.dark .rig-m-slate .rig-sil {
+  stroke: #94a3b8;
+  stroke-opacity: 0.72;
+}
+
+.rig-crease {
+  stroke: var(--rig-line);
+  stroke-width: var(--rig-crease-w);
+  stroke-opacity: 0.52;
+}
+
+.rig-shine {
+  stroke: var(--rig-shine);
+  stroke-width: var(--rig-shine-w);
+  stroke-opacity: 0.9;
+}
+
+.rig-rim-shine {
+  stroke: var(--rig-rim);
+  stroke-width: var(--rig-rim-w);
+  stroke-opacity: 0.55;
+}
+
+.rig-contact {
+  fill: var(--rig-contact);
+  fill-opacity: 0.14;
+  stroke: var(--rig-contact);
+  stroke-opacity: 0.06;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-deck-grid {
+  fill: none;
+  stroke: #334155;
+  stroke-opacity: 0.15;
+  stroke-width: 0.75px;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-axis {
+  fill: none;
+  stroke: var(--accent, #0055ff);
+  stroke-width: 1.1px;
+  stroke-opacity: 0.72;
+  stroke-dasharray: 5 3 1.5 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-conduit-outer {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.22);
+  stroke-width: 5.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+html.dark .rig-conduit-outer {
+  stroke: rgba(148, 163, 184, 0.25);
+}
+
+.rig-conduit-inner {
+  fill: none;
+  stroke: rgba(51, 65, 85, 0.4);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-conduit.is-active.is-cobalt .rig-conduit-inner {
+  stroke: #0055ff;
+  stroke-width: 2.3px;
+}
+
+.rig-conduit.is-active.is-teal .rig-conduit-inner {
+  stroke: #10b981;
+  stroke-width: 2.3px;
+}
+
+.rig-conduit.is-active.is-amber .rig-conduit-inner {
+  stroke: #d97706;
+  stroke-width: 2.3px;
+}
+
+/* Diagram-design style crisp horizontal anchor leaders */
+.rig-leader-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+  stroke-opacity: 0.65;
+  vector-effect: non-scaling-stroke;
+}
+
+.rig-leader-halo {
+  fill: none;
+  stroke: var(--stage);
+  stroke-width: 3px;
+  stroke-opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}

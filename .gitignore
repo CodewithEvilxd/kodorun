@@ -1,0 +1,39 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tsbuildinfo
+
+# Dependencies & Build Outputs
+node_modules/
+**/node_modules/
+**/dist/
+.next/
+**/.next/
+website/out/
+website/next-env.d.ts
+app/.expo/
+app/android/.gradle/
+app/android/.kotlin/
+app/android/build/
+app/android/app/build/
+app/android/app/.cxx/
+app/android/local.properties
+server/pty/target/
+*.tgz
+*.aab
+
+# Runtime & Secrets
+*.db
+*.db-shm
+*.db-wal
+*.jks
+*.keystore
+app/android/keystore.properties
+.env
+**/.env
+**/.env.*
+!**/.env*.example
+**/bun.lock

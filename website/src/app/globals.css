@@ -1,0 +1,494 @@
+@import "tailwindcss";
+@import "../lib/studio-rig/studio.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Light Theme — Warm Paper & Editorial Slate (KodoRun Cobalt) */
+  --page-bg: #f5f4f2;
+  --page-bg-elevated: #fcfbf9;
+  --panel-bg: #fffffe;
+  --panel-border: rgba(28, 26, 23, 0.1);
+  --panel-highlight: rgba(255, 255, 255, 0.9);
+  --tray-bg: rgba(235, 232, 226, 0.85);
+  --tray-border: rgba(28, 26, 23, 0.08);
+  --divide: rgba(28, 26, 23, 0.1);
+  --subtle-divide: rgba(28, 26, 23, 0.06);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-tertiary: #64748b;
+  --text-tone-2: #3b4b6b;
+
+  --accent: #0055ff;
+  --accent-bright: #0a84ff;
+  --accent-soft: rgba(0, 85, 255, 0.09);
+  --accent-border: rgba(0, 85, 255, 0.25);
+  --amber: #c25e00;
+  --amber-soft: #fdf4db;
+  --emerald: #138a3f;
+  --emerald-soft: rgba(19, 138, 63, 0.1);
+
+  --dot-grid-color: rgba(21, 20, 18, 0.1);
+  --drafting-grid-color: rgba(0, 85, 255, 0.07);
+  --shot-card-gradient: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 240, 235, 0.92) 100%);
+
+  /* 3D Parallelogram & Lifted Card tokens — Charcoal-Steel + Indigo Extrusion */
+  --kr-ink: #161822;
+  --kr-box-border: #1e2230;
+  --kr-para-shadow: #272c3d;
+  --kr-para-hover: #4f46e5;
+  --kr-card-extrude: #252a3a;
+  --kr-card-extrude-accent: #4f46e5;
+
+  /* Kubai Icon blending variables */
+  --kl-bg: #fffffe;
+  --kd-b: color-mix(in srgb, currentColor 28%, #ffffff);
+
+  /* Emil Kowalski custom easings */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.dark {
+  /* Dark Theme — Deep Obsidian + Plural oklch Surface Minimalism + KodoRun Cobalt */
+  --page-bg: #0b0b0e;
+  --page-bg-elevated: #111115;
+  --panel-bg: #141418;
+  --panel-border: rgba(255, 255, 255, 0.09);
+  --panel-highlight: rgba(255, 255, 255, 0.06);
+  --tray-bg: rgba(24, 24, 29, 0.9);
+  --tray-border: rgba(255, 255, 255, 0.06);
+  --divide: rgba(255, 255, 255, 0.1);
+  --subtle-divide: rgba(255, 255, 255, 0.05);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
+  --text-tone-2: #9db7e8;
+
+  --accent: #0a84ff;
+  --accent-bright: #4da6ff;
+  --accent-soft: rgba(10, 132, 255, 0.14);
+  --accent-border: rgba(10, 132, 255, 0.35);
+  --amber: #ffb27f;
+  --amber-soft: rgba(255, 178, 127, 0.09);
+  --emerald: #30d158;
+  --emerald-soft: rgba(48, 209, 88, 0.12);
+
+  --dot-grid-color: rgba(255, 255, 255, 0.085);
+  --drafting-grid-color: rgba(10, 132, 255, 0.085);
+  --shot-card-gradient: linear-gradient(180deg, rgba(22, 22, 27, 0.98) 0%, rgba(14, 14, 18, 0.96) 100%);
+
+  /* Dark 3D Parallelogram & Lifted Card tokens — Brushed Titanium Slate + Indigo */
+  --kr-ink: #e2e8f0;
+  --kr-box-border: #3c455c;
+  --kr-para-shadow: #2d3548;
+  --kr-para-hover: #6366f1;
+  --kr-card-extrude: #252c3d;
+  --kr-card-extrude-accent: #6366f1;
+
+  --kl-bg: #141418;
+  --kd-b: color-mix(in srgb, currentColor 36%, #141418);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--page-bg);
+  color: var(--text-primary);
+  color-scheme: light dark;
+}
+
+body {
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--page-bg);
+  color: var(--text-primary);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Plural-inspired halftone dot matrix spotlight */
+.pixel-grid {
+  background-image: radial-gradient(circle, var(--dot-grid-color) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 78% 64% at 50% 35%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 64% at 50% 35%, #000 35%, transparent 100%);
+}
+
+/* Kagex / Inkworks architectural drafting paper grid */
+.drafting-grid {
+  background-color: var(--panel-bg);
+  background-image:
+    linear-gradient(to right, var(--drafting-grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--drafting-grid-color) 1px, transparent 1px),
+    linear-gradient(to right, var(--subtle-divide) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--subtle-divide) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+@layer components {
+  /* Lifted 3D tray & extruded inner card frame */
+  .pl-tray {
+    border-radius: 18px;
+    padding: 6px;
+    background: var(--tray-bg);
+    border: 2px solid var(--kr-box-border);
+    box-shadow:
+      6px 7px 0 var(--kr-card-extrude),
+      0 24px 44px -20px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 var(--panel-highlight);
+  }
+
+  .pl-panel {
+    border-radius: 13px;
+    background: var(--panel-bg);
+    border: 1.5px solid var(--panel-border);
+    box-shadow: inset 0 1px 0 var(--panel-highlight);
+  }
+
+  /* Lifted 3D surface card (feels physically suspended above the page) */
+  .kr-box-3d {
+    border: 2px solid var(--kr-box-border);
+    border-radius: 16px;
+    box-shadow:
+      5px 6px 0 var(--kr-card-extrude),
+      0 18px 34px -16px rgba(0, 0, 0, 0.40),
+      inset 0 1px 0 var(--panel-highlight);
+    transition:
+      transform 170ms var(--ease-out),
+      box-shadow 170ms var(--ease-out),
+      border-color 170ms ease;
+  }
+
+  @media (hover: hover) {
+    .kr-box-3d-hover:hover {
+      transform: translate(-2px, -2px);
+      box-shadow:
+        7px 8px 0 var(--kr-card-extrude-accent),
+        0 22px 38px -16px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 var(--panel-highlight);
+    }
+  }
+
+  /* 3D Parallelogram badge/button replacing round capsule pills */
+  .kr-para {
+    display: inline-flex;
+    align-items: center;
+    border: 1.8px solid var(--kr-box-border);
+    border-radius: 6px;
+    transform: skewX(-11deg);
+    box-shadow:
+      3.5px 3.5px 0 var(--kr-para-shadow),
+      inset 0 1px 0 var(--panel-highlight),
+      0 8px 16px -6px rgba(0, 0, 0, 0.32);
+    transition:
+      transform 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out),
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .kr-unskew {
+    display: inline-flex;
+    align-items: center;
+    transform: skewX(11deg);
+  }
+
+  .kr-para:not(:has(> .kr-unskew)) > * {
+    transform: skewX(11deg);
+  }
+
+  .kr-para-interactive {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .kr-para-interactive:hover {
+      transform: skewX(-11deg) translate(-1px, -1px);
+      box-shadow:
+        4px 4px 0 var(--kr-para-hover),
+        inset 0 1px 0 var(--panel-highlight),
+        0 12px 20px -6px rgba(0, 0, 0, 0.40);
+    }
+  }
+
+  .kr-para-interactive:active {
+    transform: skewX(-11deg) translate(1.5px, 1.5px);
+    box-shadow: 1px 1px 0 var(--kr-para-shadow);
+  }
+
+  /* Tactile press micro-interaction control */
+  .pl-pill {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 180ms var(--ease-out),
+      border-color 180ms var(--ease-out),
+      box-shadow 180ms var(--ease-out);
+  }
+
+  .pl-pill:active {
+    transform: scale(0.975);
+  }
+
+  @media (hover: hover) {
+    .pl-pill:hover {
+      transform: translateY(-1px);
+    }
+    .pl-pill:active {
+      transform: scale(0.975);
+    }
+  }
+
+  /* 3D Parallelogram capability keycap badge */
+  .kr-keycap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 5px;
+    padding: 0.25rem 0.6rem;
+    font-family: var(--font-mono), monospace;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    background: var(--panel-bg);
+    color: var(--text-primary);
+    border: 1.8px solid var(--kr-box-border);
+    transform: skewX(-10deg);
+    box-shadow:
+      3px 3px 0 var(--kr-para-shadow),
+      0 6px 12px -4px rgba(0, 0, 0, 0.28);
+  }
+
+  .kr-keycap > * {
+    transform: skewX(10deg);
+  }
+
+  /* Unboxed sleek 3D node pin anchored on the WebGL rig */
+  .kr-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 6px 18px -6px rgba(10, 15, 30, 0.35);
+    transition:
+      transform 180ms var(--ease-out),
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 180ms var(--ease-out);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .kr-pin:hover {
+      transform: translateY(-2px) scale(1.04);
+      border-color: var(--accent);
+    }
+  }
+
+  /* Trazo tactile sticker spring physics (adapted from AdityaKodez/trazo) */
+  .kr-sticker {
+    transform-origin: center;
+    transform: rotate(var(--kr-sticker-rot, 0deg)) scale(1) translateY(0px);
+    filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.14));
+    transition:
+      transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1),
+      filter 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .kr-sticker:hover {
+      transform: rotate(var(--kr-sticker-hover-rot, 8deg)) scale(1.18) translateY(-6px);
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.22));
+    }
+  }
+
+  .kr-sticker:active {
+    transform: rotate(var(--kr-sticker-rot, 0deg)) scale(0.92) translateY(-1px);
+  }
+}
+
+/* 6-band exponential stepped bottom progressive blur + subtle surface mist */
+.kr-progressive-blur-bottom {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 124px;
+  pointer-events: none;
+  z-index: 40;
+  will-change: opacity;
+  --kr-pblur-vel: 0;
+}
+
+.kr-pblur-band {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kr-pblur-band-1 {
+  -webkit-backdrop-filter: blur(1.25px);
+  backdrop-filter: blur(1.25px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 1) 14%,
+    rgba(0, 0, 0, 1) 28%,
+    rgba(0, 0, 0, 0) 42%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 1) 14%,
+    rgba(0, 0, 0, 1) 28%,
+    rgba(0, 0, 0, 0) 42%
+  );
+}
+
+.kr-pblur-band-2 {
+  -webkit-backdrop-filter: blur(2.75px);
+  backdrop-filter: blur(2.75px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 14%,
+    rgba(0, 0, 0, 1) 28%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 0) 56%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 14%,
+    rgba(0, 0, 0, 1) 28%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 0) 56%
+  );
+}
+
+.kr-pblur-band-3 {
+  -webkit-backdrop-filter: blur(5.5px);
+  backdrop-filter: blur(5.5px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 28%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 1) 56%,
+    rgba(0, 0, 0, 0) 70%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 28%,
+    rgba(0, 0, 0, 1) 42%,
+    rgba(0, 0, 0, 1) 56%,
+    rgba(0, 0, 0, 0) 70%
+  );
+}
+
+.kr-pblur-band-4 {
+  -webkit-backdrop-filter: blur(9.5px);
+  backdrop-filter: blur(9.5px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 42%,
+    rgba(0, 0, 0, 1) 56%,
+    rgba(0, 0, 0, 1) 70%,
+    rgba(0, 0, 0, 0) 84%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 42%,
+    rgba(0, 0, 0, 1) 56%,
+    rgba(0, 0, 0, 1) 70%,
+    rgba(0, 0, 0, 0) 84%
+  );
+}
+
+.kr-pblur-band-5 {
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 0, 0, 1) 72%,
+    rgba(0, 0, 0, 1) 86%,
+    rgba(0, 0, 0, 0) 98%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 0, 0, 1) 72%,
+    rgba(0, 0, 0, 1) 86%,
+    rgba(0, 0, 0, 0) 98%
+  );
+}
+
+.kr-pblur-band-6 {
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(0, 0, 0, 1) 88%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 68%,
+    rgba(0, 0, 0, 1) 88%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+.kr-pblur-mist {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--page-bg) 0%, transparent) 0%,
+    color-mix(in srgb, var(--page-bg) 12%, transparent) 55%,
+    color-mix(in srgb, var(--page-bg) 42%, transparent) 100%
+  );
+}
+
+/* Plural muted secondary headline tone */
+.tone-2 {
+  color: var(--text-tone-2);
+}
+
+/* Synara ambient card backdrop */
+.shot-card-bg {
+  background: var(--shot-card-gradient);
+}
+
+@keyframes krSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
