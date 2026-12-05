@@ -1,0 +1,33 @@
+services:
+  manager:
+    build:
+      context: ./manager
+    container_name: kodorun-manager
+    restart: unless-stopped
+    ports:
+      - "8899:8899"
+    environment:
+      PORT: "8899"
+      MANAGER_ADMIN_PASSWORD: "${MANAGER_ADMIN_PASSWORD:?Set MANAGER_ADMIN_PASSWORD}"
+      MANAGER_DB_PATH: "/data/manager.db"
+      PROXIES: "${PROXIES:-https://gateway.kodorun.dev}"
+    volumes:
+      - manager-data:/data
+
+  proxy:
+    build:
+      context: ./proxy
+    container_name: kodorun-proxy
+    restart: unless-stopped
+    depends_on:
+      - manager
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      PUBLIC_URL: "${PUBLIC_URL:-https://gateway.kodorun.dev}"
+      MANAGER_URL: "${MANAGER_URL:-https://manager.kodorun.dev}"
+      PROXY_PASSWORD: "${PROXY_PASSWORD:?Set PROXY_PASSWORD}"
+
+volumes:
+  manager-data:
