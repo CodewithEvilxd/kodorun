@@ -550,6 +550,7 @@ function startManager(): void {
     .split(",")
     .map((x) => normalizeGatewayUrl(x.trim()))
     .filter((x): x is string => !!x);
+  const defaultProxyPassword = (process.env.PROXY_PASSWORD || process.env.DEFAULT_PROXY_PASSWORD || "").trim();
   const sandmanAuthToken = (process.env.SANDMAN_AUTH_TOKEN || "").trim();
   const sandmanPublicUrl = normalizeGatewayUrl(process.env.SANDMAN_URL || "") || "";
   const dbPath = process.env.MANAGER_DB_PATH || "manager.db";
@@ -1078,7 +1079,7 @@ function startManager(): void {
   `);
 
   for (const proxy of configured) {
-    addProxyStmt.run(proxy, "");
+    addProxyStmt.run(proxy, defaultProxyPassword);
   }
 
   const rateLimitBuckets = new Map<string, { count: number; resetAt: number }>();

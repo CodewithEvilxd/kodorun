@@ -5,19 +5,22 @@ KodoRun requires two long-lived Bun services for global remote pairing:
 1. **Manager (`server/manager`)** — SQLite session control plane (`PORT=8899`, `/health`)
 2. **Proxy (`server/proxy`)** — Encrypted dual-channel WebSocket gateway (`PORT=3000`, `/health`)
 
-> Vercel only serves static/serverless frontend routes (`https://kodorun.vercel.app`). Persistent WebSockets + SQLite require a container/VPS host such as **Render**, **Railway**, **Fly.io**, or **Docker VPS**.
+> Vercel (`https://kodorun.vercel.app`) hosts static/serverless web pages & APK downloads only. Persistent SQLite + WebSocket relays require a container/VPS host or Cloudflare Tunnel.
 
 ---
 
-## Option 1 · One-Click Blueprint on Render
+## Option 1 · One-Click Blueprint on Render (Free Tier Ready)
 
-1. Open [dashboard.render.com/blueprints](https://dashboard.render.com/blueprints) and select **`CodewithEvilxd/kodorun`**.
-2. Render reads [`render.yaml`](../render.yaml) and provisions both `kodorun-manager` and `kodorun-proxy`.
-3. Once deployed, set:
-   - On `kodorun-manager`: `PROXIES=https://<your-proxy-url>`
-   - On `kodorun-proxy`: `MANAGER_URL=https://<your-manager-url>`, `PUBLIC_URL=https://<your-proxy-url>`
-   - Register the proxy inside Manager admin: `POST https://<manager-url>/v1/admin/add`.
-4. Point custom domains **`manager.kodorun.dev`** & **`gateway.kodorun.dev`** (or paste your Render URLs directly inside the mobile app under **Settings -> Relay Server & Env**).
+1. Open **[dashboard.render.com/blueprints](https://dashboard.render.com/blueprints)** and connect **`CodewithEvilxd/kodorun`**.
+2. Render reads [`render.yaml`](../render.yaml) and deploys both `kodorun-manager` and `kodorun-proxy` on `plan: free`.
+3. During Blueprint setup, enter the **same secret string** for `PROXY_PASSWORD` on both services.
+4. Once both URLs are generated (e.g. `https://kodorun-manager.onrender.com` and `https://kodorun-proxy.onrender.com`):
+   - On `kodorun-manager`: set `PROXIES=https://kodorun-proxy.onrender.com`
+   - On `kodorun-proxy`: set `MANAGER_URL=https://kodorun-manager.onrender.com` and `PUBLIC_URL=https://kodorun-proxy.onrender.com`
+   - Manager automatically trusts `PROXY_PASSWORD` on startup — no manual admin panel setup required.
+5. Add custom domains (`manager.kodorun.dev` / `gateway.kodorun.dev`) OR paste the two `*.onrender.com` URLs into **Settings -> Relay Server & Env** inside the Android app.
+
+*(For permanent SQLite retention across Render restarts, upgrade both services to `plan: starter` and mount a 1 GB disk at `/data` with `MANAGER_DB_PATH=/data/manager.db`.)*
 
 ---
 
@@ -34,18 +37,19 @@ export PROXIES="https://gateway.kodorun.dev"
 docker compose up -d --build
 ```
 
-Put **Caddy** or **Nginx/Cloudflare** TLS in front of port `8899` (`manager.kodorun.dev`) and port `3000` (`gateway.kodorun.dev`), then add the proxy once via `https://manager.kodorun.dev` Admin UI (`POST /v1/admin/login` + `/v1/admin/add`).
+Terminate TLS (HTTPS/WSS) in front of ports `8899` and `3000` using Caddy, Nginx, or Cloudflare.
 
 ---
 
-## Option 3 · Instant Free Remote Test via Cloudflare Tunnel (Right from Your PC)
+## Option 3 · Instant Free Remote Relay from Your Own PC (Cloudflare Tunnel)
 
-If you want to connect your phone over mobile data **without renting a cloud VPS yet**:
+Run one command on Windows/macOS/Linux (requires `bun` + `cloudflared`):
 
-1. Start Manager (`8899`) + Proxy (`3000`) locally.
-2. Expose both via `cloudflared` (already installed if `cloudflared --version` works):
-   ```powershell
-   cloudflared tunnel --url http://127.0.0.1:8899
-   cloudflared tunnel --url http://127.0.0.1:3000
-   ```
-3. Paste those two `https://...trycloudflare.com` / `wss://...trycloudflare.com` URLs into **Settings -> Relay Server & Env** in the app and start `npx kodorun-cli` with matching `KODORUN_MANAGER_URL` / `KODORUN_PROXY_URL`.
+```bash
+node server/start-public-relay.mjs
+```
+
+It automatically:
+- Allocates two public HTTPS/WSS Cloudflare quick-tunnel URLs
+- Boots Manager (`8899`) + Proxy (`3000`) pre-wired with matching `PROXY_PASSWORD`
+- Prints the exact Manager URL, Gateway `wss://` URL, and `npx kodorun-cli -n` command to pair over mobile data immediately.

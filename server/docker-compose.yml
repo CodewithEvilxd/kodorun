@@ -10,6 +10,7 @@ services:
       PORT: "8899"
       MANAGER_ADMIN_PASSWORD: "${MANAGER_ADMIN_PASSWORD:?Set MANAGER_ADMIN_PASSWORD}"
       MANAGER_DB_PATH: "/data/manager.db"
+      PROXY_PASSWORD: "${PROXY_PASSWORD:?Set PROXY_PASSWORD}"
       PROXIES: "${PROXIES:-https://gateway.kodorun.dev}"
     volumes:
       - manager-data:/data

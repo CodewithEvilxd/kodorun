@@ -4,19 +4,18 @@ services:
     runtime: docker
     rootDir: server/manager
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /health
-    disk:
-      name: manager-sqlite
-      mountPath: /data
-      sizeGB: 1
+    # Upgrade to plan: starter and add a 1GB persistent disk mounted at /data for persistent SQLite storage.
     envVars:
       - key: PORT
         value: "8899"
       - key: MANAGER_DB_PATH
-        value: /data/manager.db
+        value: /tmp/manager.db
       - key: MANAGER_ADMIN_PASSWORD
         generateValue: true
+      - key: PROXY_PASSWORD
+        sync: false
       - key: PROXIES
         sync: false
 
@@ -25,7 +24,7 @@ services:
     runtime: docker
     rootDir: server/proxy
     dockerfilePath: ./Dockerfile
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: PORT
@@ -35,4 +34,4 @@ services:
       - key: PUBLIC_URL
         sync: false
       - key: PROXY_PASSWORD
-        generateValue: true
+        sync: false
