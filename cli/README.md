@@ -65,7 +65,7 @@ npx kodorun-cli --extra-ports 3000,5173
 
 ## Environment Variables (Optional)
 
-Default endpoints connect to the public relay (`gateway.kodorun.dev` / `manager.kodorun.dev`). Override cleanly when running a self-hosted Bun relay:
+Default endpoints connect to the public KodoRun cloud relay (`imaginative-communication-production-1235543a.up.railway.app` / `kodorun-production.up.railway.app`). Override cleanly when running a self-hosted Bun relay:
 
 | Variable | Purpose |
 | --- | --- |

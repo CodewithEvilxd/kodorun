@@ -34,13 +34,13 @@ export const ENV_GITHUB_URL = normalizeBaseUrl(
 
 export const ENV_MANAGER_URL = normalizeBaseUrl(
   process.env.EXPO_PUBLIC_MANAGER_URL,
-  "https://manager.kodorun.dev",
+  "https://kodorun-production.up.railway.app",
   "https"
 );
 
 export const ENV_GATEWAY_URL = normalizeBaseUrl(
   process.env.EXPO_PUBLIC_GATEWAY_URL,
-  "wss://gateway.kodorun.dev",
+  "wss://imaginative-communication-production-1235543a.up.railway.app",
   "wss"
 );
 

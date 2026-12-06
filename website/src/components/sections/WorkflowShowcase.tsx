@@ -48,7 +48,7 @@ function E2EERelayMock() {
 
       <div className="rounded-xl border border-[var(--panel-border)] bg-[var(--page-bg)]/90 p-4 font-mono text-[12px]">
         <div className="flex items-center justify-between text-[var(--text-tertiary)]">
-          <span>gateway.kodorun.dev</span>
+          <span>kodorun-relay · Railway WSS</span>
           <span className="inline-flex items-center gap-1.5 text-[var(--emerald)]">
             <KubaiIcon name="lock" mode="line" size={13} color="var(--emerald)" />
             {steps[step].status}
@@ -192,7 +192,7 @@ function RustPtyMock() {
       bytes: "34 B diff",
       lines: [
         "$ kodorun status",
-        "Relay : wss://gateway.kodorun.dev (connected)",
+        "Relay : wss://imaginative-communication-production-1235543a.up.railway.app (connected)",
         "Crypto: libsodium V2 X25519 active",
         "PTY   : wezterm JSON-line renderer ready",
       ],

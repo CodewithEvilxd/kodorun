@@ -4,7 +4,7 @@ export const KODORUN_PRODUCT = {
   siteUrl: "https://kodorun.vercel.app",
   tagline: "Code on your phone. Run on your machine.",
   cliCommand: "npx kodorun-cli",
-  relayHost: "gateway.kodorun.dev",
+  relayHost: "imaginative-communication-production-1235543a.up.railway.app",
   githubUrl: "https://github.com/codewithevilxd/kodorun",
   license: "MIT",
   languagesCount: 22,
@@ -177,7 +177,7 @@ export const ARCHITECTURE_NODES: ArchitectureNode[] = [
       "SQLite-backed session coordinator issues short-lived WebSocket tickets while the Bun dual-channel relay bridges encrypted traffic across NATs.",
     protocol: "WSS Gateway + JWT Tickets",
     metrics: [
-      { label: "Default Relay", value: "gateway.kodorun.dev" },
+      { label: "Default Relay", value: "Railway Cloud (WSS)" },
       { label: "Self-Host", value: "Single Bun runtime" },
     ],
     kubaiIcon: "server",
@@ -234,15 +234,15 @@ export const LANGUAGES_SAMPLE = [
 ] as const;
 
 export const ANDROID_APK = {
-  version: "1.0.7",
-  versionCode: 2,
+  version: "1.0.8",
+  versionCode: 3,
   packageId: "dev.kodorun.app",
   arch: "arm64-v8a",
   minAndroid: "Android 7.0+ (API 24)",
-  fileName: "kodorun-v1.0.7-arm64.apk",
-  href: "/downloads/kodorun-v1.0.7-arm64.apk",
-  sizeLabel: "72.7 MB",
-  sha256: "8CD06BFD8A1656C30B517533EF28DE08893835B59F6BA53E8E1D238BCAE71CCE",
+  fileName: "kodorun-v1.0.8-arm64.apk",
+  href: "/downloads/kodorun-v1.0.8-arm64.apk",
+  sizeLabel: "95.1 MB",
+  sha256: "00980498777078D7B9FDB953BD792FDC96C1025B44D2E06537328C84C1C9224A",
 } as const;
 
 export const HOW_TO_USE_STEPS = [
@@ -251,7 +251,7 @@ export const HOW_TO_USE_STEPS = [
     title: "Download & Install Android APK",
     summary:
       "Download the signed arm64-v8a APK directly onto your phone (or push via USB with adb install -r) and open KodoRun.",
-    command: "adb install -r kodorun-v1.0.7-arm64.apk",
+    command: "adb install -r kodorun-v1.0.8-arm64.apk",
     note: "Enable 'Install unknown apps' once for your browser or Files app on Android.",
   },
   {
@@ -310,7 +310,7 @@ export const INSTALL_METHODS = [
     id: "app",
     label: "Android APK & Expo",
     tag: "Android / iOS / Web",
-    command: "curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.7-arm64.apk",
+    command: "curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.8-arm64.apk",
     altCommand: "git clone https://github.com/codewithevilxd/kodorun && cd app && npx expo start",
     notes:
       "Install the signed release Android APK directly on arm64 phones, or run Expo locally for iOS/Web with prebuilt CodeMirror editor bundles.",
@@ -410,7 +410,7 @@ export const APP_SHOWCASE_SHOTS = [
     title: "Every developer tool framed in pure iOS glass.",
     caption:
       "Access forwarded localhost ports, live PID processes, HTTP inspector, built-in offline step-by-step guide, and haptic Apple-style settings toggles across every screen.",
-    command: "$ adb install -r kodorun-v1.0.7-arm64.apk",
+    command: "$ adb install -r kodorun-v1.0.8-arm64.apk",
     highlights: [
       {
         title: "In-App Step-by-Step Guide",

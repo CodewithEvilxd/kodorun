@@ -37,7 +37,7 @@ const MODE_META: Record<
       { text: "bun test: 42 passed", tone: "good" },
     ],
     chip: "[ Approve Diff ]",
-    relayNote: "gateway.kodorun.dev forwards sealed L2 frames · 0B plaintext",
+    relayNote: "Railway proxy relay forwards sealed L2 frames · 0B plaintext",
   },
   pty: {
     id: "pty",

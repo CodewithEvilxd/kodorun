@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   const pillars = [
     {
       title: "Client-Generated Keypairs",
-      body: "Session identity and X25519 curve keys are created on your workstation and phone. No private key material is ever uploaded to gateway.kodorun.dev or Manager SQLite databases.",
+      body: "Session identity and X25519 curve keys are created on your workstation and phone. No private key material is ever uploaded to the public Railway relay or Manager SQLite databases.",
       icon: "lock-keyhole" as const,
     },
     {
