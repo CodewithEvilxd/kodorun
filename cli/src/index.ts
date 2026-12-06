@@ -5,6 +5,7 @@ import qrcode from "qrcode-terminal";
 import shell from "shelljs";
 import { createAiManager, ALL_AI_BACKENDS } from "./ai/index.js";
 import type { AiManager, AiBackend } from "./ai/index.js";
+import { resolveExecutable } from "./ai/session-store.js";
 import type { Message, Response } from "./transport/protocol.js";
 import { V2SessionTransport } from "./transport/v2.js";
 import Ignore from "ignore";
@@ -3569,8 +3570,38 @@ function normalizeGatewayUrl(input: string): string {
   return `${parsed.protocol}//${parsed.host}${path}`;
 }
 
+async function fetchManagerWithRetry(
+  url: string | URL,
+  init: RequestInit = {},
+  attempts = 3,
+): Promise<globalThis.Response> {
+  let lastErr: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (response.status >= 500 && i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+        continue;
+      }
+      return response;
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts - 1) {
+        await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+      }
+    }
+  }
+  const causeMsg = (lastErr as { cause?: { message?: string } })?.cause?.message;
+  const baseMsg = lastErr instanceof Error ? lastErr.message : String(lastErr);
+  const detail = causeMsg && !baseMsg.includes(causeMsg) ? `${baseMsg} (${causeMsg})` : baseMsg;
+  throw new Error(`Unable to reach KodoRun manager (${MANAGER_URL}): ${detail}`);
+}
+
 async function createQrCode(): Promise<ManagerQrResponse> {
-  const response = await fetch(`${MANAGER_URL}/v2/qr`, { signal: AbortSignal.timeout(15_000) });
+  const response = await fetchManagerWithRetry(`${MANAGER_URL}/v2/qr`);
   if (!response.ok) {
     throw new Error(`Failed to create QR code from manager: ${response.status}`);
   }
@@ -3624,7 +3655,7 @@ async function assembleWithCode(code: string): Promise<AssembleResult> {
 async function getAssignedProxyUrl(password: string): Promise<string> {
   const url = new URL("/v2/proxy", MANAGER_URL);
   url.searchParams.set("password", password);
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  const response = await fetchManagerWithRetry(url);
   if (!response.ok) {
     let message = `Failed to get proxy from manager: ${response.status}`;
     try {
@@ -3647,14 +3678,13 @@ async function getAssignedProxyUrl(password: string): Promise<string> {
 }
 
 async function claimReattach(password: string): Promise<ReattachClaimResponse> {
-  const response = await fetch(new URL("/v2/reattach/claim", MANAGER_URL), {
+  const response = await fetchManagerWithRetry(new URL("/v2/reattach/claim", MANAGER_URL), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       password,
       role: "cli",
     }),
-    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
     let message = `Failed to claim reattach from manager: ${response.status}`;
@@ -3688,11 +3718,10 @@ async function claimReattach(password: string): Promise<ReattachClaimResponse> {
 }
 
 async function revokePassword(password: string, reason = "revoked by cli --new"): Promise<void> {
-  const response = await fetch(new URL("/v2/revoke", MANAGER_URL), {
+  const response = await fetchManagerWithRetry(new URL("/v2/revoke", MANAGER_URL), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ password, reason }),
-    signal: AbortSignal.timeout(15_000),
   });
   if (response.ok || response.status === 404) {
     return;
@@ -3804,15 +3833,7 @@ function displaySavedSessionNotice(): void {
 }
 
 function isCommandAvailable(command: string): boolean {
-  const probe = spawnSync(command, ["--version"], {
-    stdio: "ignore",
-    shell: process.platform === "win32",
-  });
-  const err = probe.error as NodeJS.ErrnoException | undefined;
-  if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
-    return false;
-  }
-  return !err;
+  return resolveExecutable([command]) !== null;
 }
 
 function askYesNo(question: string, defaultValue = false): Promise<boolean> {
@@ -3833,12 +3854,17 @@ function askYesNo(question: string, defaultValue = false): Promise<boolean> {
 }
 
 function installLatestNpmPackage(pkg: string): boolean {
-  const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
-  const result = spawnSync(npmCommand, ["install", "-g", `${pkg}@latest`], {
-    stdio: "inherit",
-    shell: process.platform === "win32",
-    env: process.env,
-  });
+  const result = process.platform === "win32"
+    ? spawnSync(process.env.COMSPEC || "cmd.exe", ["/d", "/s", "/c", "npm", "install", "-g", `${pkg}@latest`], {
+        stdio: "inherit",
+        shell: false,
+        env: process.env,
+      })
+    : spawnSync("npm", ["install", "-g", `${pkg}@latest`], {
+        stdio: "inherit",
+        shell: false,
+        env: process.env,
+      });
   return !result.error && result.status === 0;
 }
 

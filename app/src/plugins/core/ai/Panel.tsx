@@ -229,7 +229,7 @@ function isAiStatusRunning(status: unknown): boolean {
   const statusObj = status && typeof status === "object" ? status as Record<string, unknown> : null;
   const statusType = typeof statusObj?.type === "string" ? statusObj.type : typeof status === "string" ? status : "";
   const normalized = statusType.toLowerCase();
-  return normalized === "busy" || normalized === "running" || normalized === "working";
+  return normalized === "busy" || normalized === "running" || normalized === "working" || normalized === "active" || normalized === "retry";
 }
 
 function sortTabsByUpdatedAt(tabs: AITab[]): AITab[] {
@@ -3574,8 +3574,11 @@ export default function AIPanel({ instanceId, isActive, bottomBarHeight }: Plugi
       });
       try {
         const statuses = await ai.getStatuses(backend);
-        if (Object.prototype.hasOwnProperty.call(statuses, sessionId)) {
-          const running = isAiStatusRunning(statuses[sessionId]);
+        const hasStatusEntry = Object.prototype.hasOwnProperty.call(statuses, sessionId);
+        // OpenCode's /session/status only returns currently non-idle sessions;
+        // absence from a healthy map means that session has finished.
+        if (hasStatusEntry || backend === "opencode") {
+          const running = hasStatusEntry ? isAiStatusRunning(statuses[sessionId]) : false;
           setStreamingBySession((prev) => {
             if (running) return prev[sessionId] ? prev : { ...prev, [sessionId]: true };
             if (!prev[sessionId]) return prev;
@@ -3978,7 +3981,7 @@ const selectedModelNameFull = modelOptions.find((m) => m.id === selectedModel)?.
       setLoadingSessionId(null);
       return;
     }
-    clearReconnectTransientAiState(tab.sessionId);
+    clearReconnectTransientAiState(tab.sessionId, true);
     try {
       await refreshSessionMessages(tab.sessionId, tab.backend, true);
     } finally {
@@ -4495,6 +4498,9 @@ const selectedModelNameFull = modelOptions.find((m) => m.id === selectedModel)?.
           ...prev,
           [fallbackBucketId]: (prev[fallbackBucketId] || []).filter((msg) => !msg.id.startsWith("opt-")),
         }));
+      }
+      if (rawText == null && displayText) {
+        setInputText(displayText);
       }
       Alert.alert(t('common.error'), (err as Error).message);
     }

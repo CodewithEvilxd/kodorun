@@ -58,7 +58,7 @@ export default function WorkspaceScreen() {
       drawerStatus,
     });
 
-    if (prev !== sessionState && (sessionState === "ended" || sessionState === "expired" || sessionState === "cli_offline_grace")) {
+    if (prev !== sessionState && (sessionState === "ended" || sessionState === "expired")) {
       Alert.alert(
         t('workspace.connectionLostTitle'),
         t('workspace.connectionLostDesc'),
@@ -92,22 +92,33 @@ export default function WorkspaceScreen() {
       hasConnectedOnceRef.current = true;
     }
 
-    if (reconnectAttemptVisibleRef.current && status !== "connected" && error && !reconnectFailureAlertVisibleRef.current) {
+    if (
+      reconnectAttemptVisibleRef.current
+      && status === "error"
+      && error
+      && !reconnectFailureAlertVisibleRef.current
+      && sessionState !== "cli_offline_grace"
+    ) {
       reconnectFailureAlertVisibleRef.current = true;
+      const isTerminalState = sessionState === "ended" || sessionState === "expired";
       Alert.alert(
         t('workspace.sessionDisconnectedTitle'),
         t('workspace.sessionDisconnectedDesc'),
-        [
-          { text: t('workspace.goHome'), style: "destructive", onPress: handleGoHome },
-        ],
-        { cancelable: false }
+        isTerminalState
+          ? [{ text: t('workspace.goHome'), style: "destructive", onPress: handleGoHome }]
+          : [
+              { text: t('common.cancel', { defaultValue: 'Stay' }), style: "cancel" },
+              { text: t('workspace.goHome'), style: "destructive", onPress: handleGoHome },
+            ],
+        { cancelable: !isTerminalState }
       );
     }
 
-    if (!isReconnectingNow) {
+    if (!isReconnectingNow && status === "connected") {
       reconnectAttemptVisibleRef.current = false;
+      reconnectFailureAlertVisibleRef.current = false;
     }
-  }, [error, handleGoHome, interactionBlockReason, isReconnecting, status]);
+  }, [error, handleGoHome, interactionBlockReason, isReconnecting, sessionState, status]);
 
   useEffect(() => {
     if (status !== "connected" || !shouldRefreshAfterReconnectRef.current || reconnectRefreshRunningRef.current) {

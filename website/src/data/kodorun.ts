@@ -234,15 +234,15 @@ export const LANGUAGES_SAMPLE = [
 ] as const;
 
 export const ANDROID_APK = {
-  version: "1.0.9",
-  versionCode: 4,
+  version: "1.0.10",
+  versionCode: 5,
   packageId: "dev.kodorun.app",
   arch: "arm64-v8a",
   minAndroid: "Android 7.0+ (API 24)",
-  fileName: "kodorun-v1.0.9-arm64.apk",
-  href: "/downloads/kodorun-v1.0.9-arm64.apk",
+  fileName: "kodorun-v1.0.10-arm64.apk",
+  href: "/downloads/kodorun-v1.0.10-arm64.apk",
   sizeLabel: "95.1 MB",
-  sha256: "343053FAF3C1183D174B2AE912B4002C60509FCD8D7C5EC315875AA5E5761C5A",
+  sha256: "16DB7D4E81140EDE9F4729DD6658F11D1E80553A946F29E12D2F69EDB025C644",
 } as const;
 
 export const HOW_TO_USE_STEPS = [
@@ -251,7 +251,7 @@ export const HOW_TO_USE_STEPS = [
     title: "Download & Install Android APK",
     summary:
       "Download the signed arm64-v8a APK directly onto your phone (or push via USB with adb install -r) and open KodoRun.",
-    command: "adb install -r kodorun-v1.0.9-arm64.apk",
+    command: "adb install -r kodorun-v1.0.10-arm64.apk",
     note: "Enable 'Install unknown apps' once for your browser or Files app on Android.",
   },
   {
@@ -310,7 +310,7 @@ export const INSTALL_METHODS = [
     id: "app",
     label: "Android APK & Expo",
     tag: "Android / iOS / Web",
-    command: "curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.9-arm64.apk",
+    command: "curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.10-arm64.apk",
     altCommand: "git clone https://github.com/codewithevilxd/kodorun && cd app && npx expo start",
     notes:
       "Install the signed release Android APK directly on arm64 phones, or run Expo locally for iOS/Web with prebuilt CodeMirror editor bundles.",
@@ -410,7 +410,7 @@ export const APP_SHOWCASE_SHOTS = [
     title: "Every developer tool framed in pure iOS glass.",
     caption:
       "Access forwarded localhost ports, live PID processes, HTTP inspector, built-in offline step-by-step guide, and haptic Apple-style settings toggles across every screen.",
-    command: "$ adb install -r kodorun-v1.0.9-arm64.apk",
+    command: "$ adb install -r kodorun-v1.0.10-arm64.apk",
     highlights: [
       {
         title: "In-App Step-by-Step Guide",

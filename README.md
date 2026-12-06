@@ -20,11 +20,11 @@
     <a href="https://kodorun.vercel.app">
       <img src="https://img.shields.io/badge/Website-kodorun.vercel.app-0055FF?style=for-the-badge&logo=vercel&logoColor=white" alt="Website" />
     </a>
-    <a href="https://kodorun.vercel.app/downloads/kodorun-v1.0.9-arm64.apk">
-      <img src="https://img.shields.io/badge/Android_APK-v1.0.9_(arm64--v8a)-138A3F?style=for-the-badge&logo=android&logoColor=white" alt="Android APK v1.0.9" />
+    <a href="https://kodorun.vercel.app/downloads/kodorun-v1.0.10-arm64.apk">
+      <img src="https://img.shields.io/badge/Android_APK-v1.0.10_(arm64--v8a)-138A3F?style=for-the-badge&logo=android&logoColor=white" alt="Android APK v1.0.10" />
     </a>
     <a href="https://github.com/codewithevilxd/kodorun">
-      <img src="https://img.shields.io/badge/CLI-kodorun--cli_v0.1.125-0F172A?style=for-the-badge&logo=npm&logoColor=white" alt="CLI v0.1.125" />
+      <img src="https://img.shields.io/badge/CLI-kodorun--cli_v0.1.126-0F172A?style=for-the-badge&logo=npm&logoColor=white" alt="CLI v0.1.126" />
     </a>
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-4F46E5?style=for-the-badge" alt="MIT License" />
@@ -56,7 +56,7 @@ Traditional mobile coding relies on fragile SSH sessions that drop packets, mang
 
 ## Live App Showcase
 
-Captured directly from a physical Android device running signed release **`v1.0.9`** (`v1.0.x` UI) paired with a workstation over encrypted V2 transport:
+Captured directly from a physical Android device running signed release **`v1.0.10`** (`v1.0.x` UI) paired with a workstation over encrypted V2 transport:
 
 <table>
   <tr>
@@ -101,14 +101,14 @@ Captured directly from a physical Android device running signed release **`v1.0.
 
 - **Android (`arm64-v8a`, Android 7.0+):** Download the signed APK directly from **[kodorun.vercel.app/#apk-download](https://kodorun.vercel.app/#apk-download)** or install over USB:
   ```bash
-  curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.9-arm64.apk
-  adb install -r kodorun-v1.0.9-arm64.apk
+  curl -LO https://kodorun.vercel.app/downloads/kodorun-v1.0.10-arm64.apk
+  adb install -r kodorun-v1.0.10-arm64.apk
   ```
 - **Verify APK Checksum (SHA-256):**
   ```text
-  File   : kodorun-v1.0.9-arm64.apk (95.1 MB / 99,705,919 bytes)
-  Package: dev.kodorun.app (v1.0.9, versionCode 4)
-  SHA-256: 343053FAF3C1183D174B2AE912B4002C60509FCD8D7C5EC315875AA5E5761C5A
+  File   : kodorun-v1.0.10-arm64.apk (95.1 MB / 99,707,479 bytes)
+  Package: dev.kodorun.app (v1.0.10, versionCode 5)
+  SHA-256: 16DB7D4E81140EDE9F4729DD6658F11D1E80553A946F29E12D2F69EDB025C644
   ```
 - **iOS / Web / Expo Dev:**
   ```bash

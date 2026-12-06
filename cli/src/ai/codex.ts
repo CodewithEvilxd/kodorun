@@ -8,6 +8,7 @@ import * as os from "os";
 import * as path from "path";
 import { spawn, ChildProcess } from "child_process";
 import { createInterface } from "readline";
+import { resolveExecutable, spawnCliBinary } from "./session-store.js";
 import type {
   AIProvider,
   AiEventEmitter,
@@ -180,12 +181,13 @@ export class CodexProvider implements AIProvider {
     console.log(`[codex-history] ${message} ${JSON.stringify(fields)}`);
   }
 
-  private resolveCodexExecutable(): { command: string; useShell: boolean } {
+  private resolveCodexExecutable(): string {
     const envPath = process.env.CODEX_CLI_PATH?.trim();
     if (envPath && fs.existsSync(envPath)) {
-      return { command: envPath, useShell: false };
+      return envPath;
     }
 
+    const extraPaths: string[] = [];
     if (process.platform === "win32") {
       try {
         const configPath = path.join(os.homedir(), ".codex", "config.toml");
@@ -194,28 +196,35 @@ export class CodexProvider implements AIProvider {
           const match = raw.match(/CODEX_CLI_PATH\s*=\s*['"]([^'"]+codex\.exe)['"]/i);
           const candidate = match?.[1]?.trim();
           if (candidate && fs.existsSync(candidate)) {
-            return { command: candidate, useShell: false };
+            extraPaths.push(candidate);
           }
         }
       } catch {
         // Fallback to PATH lookup below.
       }
-      return { command: "codex", useShell: true };
     }
 
-    return { command: "codex", useShell: false };
+    return resolveExecutable(["codex"], extraPaths) ?? "codex";
   }
 
   async init(): Promise<void> {
     if (DEBUG_MODE) console.log("Starting Codex app-server...");
 
-    const { command, useShell } = this.resolveCodexExecutable();
-    this.debugLog("Spawning codex app-server", { command, useShell });
+    const command = this.resolveCodexExecutable();
+    this.debugLog("Spawning codex app-server", { command });
 
-    this.proc = spawn(command, ["app-server"], {
-      stdio: ["pipe", "pipe", "inherit"],
+    this.proc = spawnCliBinary(command, ["app-server"], {
+      cwd: process.cwd(),
       env: process.env,
-      ...(useShell ? { shell: true as const } : {}),
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+
+    const stderrRl = createInterface({ input: this.proc.stderr! });
+    stderrRl.on("line", (line) => {
+      const trimmed = line.trim();
+      if (trimmed) {
+        this.debugLog("stderr", { line: trimmed.slice(0, 400) });
+      }
     });
 
     const rl = createInterface({ input: this.proc.stdout! });
@@ -472,6 +481,16 @@ export class CodexProvider implements AIProvider {
     return { messages: session.messages };
   }
 
+  async statuses(): Promise<{ statuses: Record<string, unknown> }> {
+    const out: Record<string, unknown> = {};
+    for (const session of this.sessions.values()) {
+      out[session.id] = session.activeTurnId
+        ? { type: "running", turnId: session.activeTurnId }
+        : { type: "idle" };
+    }
+    return { statuses: out };
+  }
+
   async prompt(
     sessionId: string,
     text: string,
@@ -699,7 +718,10 @@ export class CodexProvider implements AIProvider {
     this.proc.stdin.write(JSON.stringify(req) + "\n");
   }
 
-  private call(method: string, params: unknown): Promise<unknown> {
+  private call(method: string, params: unknown, timeoutMs = 120_000): Promise<unknown> {
+    if (!this.proc?.stdin?.writable) {
+      return Promise.reject(new Error(`Codex app-server is not running (${method})`));
+    }
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       const key = String(id);
@@ -708,7 +730,7 @@ export class CodexProvider implements AIProvider {
           this.pending.delete(key);
           reject(new Error(`Codex RPC timeout: ${method} (id=${id})`));
         }
-      }, 30_000);
+      }, timeoutMs);
       this.pending.set(key, { resolve, reject, timer });
       this.send({ jsonrpc: "2.0", id, method, params });
     });

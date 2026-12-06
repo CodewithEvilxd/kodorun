@@ -398,6 +398,12 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
   const trackedPortsRef = useRef<number[]>([]);
   const statusRef = useRef<ConnectionStatus>(status);
   statusRef.current = status;
+  const sessionStateRef = useRef<SessionState>(sessionState);
+  sessionStateRef.current = sessionState;
+  const interactionBlockReasonRef = useRef<'offline' | 'reconnecting' | null>(interactionBlockReason);
+  interactionBlockReasonRef.current = interactionBlockReason;
+  const lastResumeAtRef = useRef(0);
+  const healthFailureStreakRef = useRef(0);
   const requestedProxyPortsRef = useRef<Set<number>>(new Set());
 
   const setReconnectUiState = useCallback((reason: 'offline' | 'reconnecting' | null) => {
@@ -1046,6 +1052,16 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     setInteractionBlockReason(null);
     setIsReconnecting(false);
     networkReachableRef.current = true;
+    if (sessionCodeRef.current && sendControlRef.current) {
+      configureProxy(
+        activeGatewayRef.current,
+        sessionCodeRef.current,
+        sessionPasswordRef.current,
+        gatewaysRef.current,
+        sendControlRef.current,
+        options?.generation ?? reattachGenerationRef.current,
+      );
+    }
 
     if (sessionPasswordRef.current) {
       try {
@@ -1331,7 +1347,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
 
     try {
       const reconnectStartedAt = Date.now();
-      const reconnectWindowMs = 60_000;
+      const reconnectWindowMs = 15 * 60_000;
 
       while (!manualDisconnectRef.current && sessionPasswordRef.current) {
         if (!networkReachableRef.current) {
@@ -1389,7 +1405,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     if (manualDisconnectRef.current || !sessionPasswordRef.current) {
       return;
     }
-    if (!networkReachableRef.current && interactionBlockReason === 'offline') {
+    if (!networkReachableRef.current && interactionBlockReasonRef.current === 'offline') {
       return;
     }
 
@@ -1402,7 +1418,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     v2TransportRef.current?.close();
     v2TransportRef.current = null;
     setReconnectUiState('offline');
-  }, [clearPendingRequests, interactionBlockReason, setReconnectUiState]);
+  }, [clearPendingRequests, setReconnectUiState]);
 
   const handleConnectivityRestored = useCallback(() => {
     if (networkReachableRef.current) {
@@ -1420,7 +1436,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     logger.info('connection', 'cleaning up sockets', { clearState });
     v2TransportRef.current?.close();
     v2TransportRef.current = null;
-    stopAllServers();
+    stopAllServers(clearState);
 
     if (clearState) {
       reconnectLoopActiveRef.current = false;
@@ -1606,18 +1622,68 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       appStateRef.current = nextState;
+      const currentStatus = statusRef.current;
       logger.info('connection', 'app state changed', {
         nextState,
-        status,
+        status: currentStatus,
         discoveredPorts: discoveredPortsRef.current,
       });
       if (nextState === 'active') {
-        if (status === 'connected' && discoveredPortsRef.current.length > 0) {
+        lastResumeAtRef.current = Date.now();
+        healthFailureStreakRef.current = 0;
+        if (currentStatus === 'connected' && sessionCodeRef.current && sendControlRef.current) {
+          configureProxy(
+            activeGatewayRef.current,
+            sessionCodeRef.current,
+            sessionPasswordRef.current,
+            gatewaysRef.current,
+            sendControlRef.current,
+            reattachGenerationRef.current,
+          );
+        }
+        if (currentStatus === 'connected' && discoveredPortsRef.current.length > 0) {
           startPortServers(discoveredPortsRef.current);
         }
-        if (status !== 'connected' && !manualDisconnectRef.current && !reconnectingRef.current) {
+        if (
+          currentStatus === 'connected'
+          && !manualDisconnectRef.current
+          && !reconnectingRef.current
+          && sessionPasswordRef.current
+        ) {
+          const transportBeforePing = v2TransportRef.current;
+          void sendMessageV2('system', 'ping', {}, 3_500).catch((pingErr) => {
+            if (
+              appStateRef.current !== 'active'
+              || manualDisconnectRef.current
+              || reconnectingRef.current
+              || v2TransportRef.current !== transportBeforePing
+            ) {
+              return;
+            }
+            logger.warn('connection', 'foreground resume ping failed; reconnecting socket', {
+              error: pingErr instanceof Error ? pingErr.message : String(pingErr),
+            });
+            try {
+              v2TransportRef.current?.close();
+            } catch {
+              // ignore close errors on stale socket
+            }
+            v2TransportRef.current = null;
+            networkReachableRef.current = true;
+            void runReconnectLoop('app_active');
+          });
+          return;
+        }
+        if (
+          currentStatus !== 'connected'
+          && !manualDisconnectRef.current
+          && !reconnectingRef.current
+          && sessionStateRef.current !== 'ended'
+          && sessionStateRef.current !== 'expired'
+        ) {
           if (sessionPasswordRef.current) {
             logger.info('connection', 'app returned active while disconnected; retrying reconnect from memory');
+            networkReachableRef.current = true;
             void runReconnectLoop('app_active');
           } else {
             logger.info('connection', 'app returned active without in-memory session; skipping automatic reconnect');
@@ -1631,7 +1697,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     return () => {
       sub.remove();
     };
-  }, [runReconnectLoop, status]);
+  }, [runReconnectLoop, sendMessageV2]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1646,6 +1712,10 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
       if (manualDisconnectRef.current || !sessionPasswordRef.current) {
         return;
       }
+      // Give Android Wi-Fi/cellular 2.5s after unlock/resume before counting failures.
+      if (Date.now() - lastResumeAtRef.current < 2_500) {
+        return;
+      }
 
       try {
         const response = await Promise.race([
@@ -1654,7 +1724,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
             headers: { Accept: 'application/json,text/plain,*/*' },
           }),
           new Promise<globalThis.Response>((_, reject) => {
-            setTimeout(() => reject(new Error('health probe timeout')), 4_000);
+            setTimeout(() => reject(new Error('health probe timeout')), 6_000);
           }),
         ]);
 
@@ -1663,10 +1733,14 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
         }
 
         if (!(response instanceof globalThis.Response) || !response.ok) {
-          handleConnectivityLost();
+          healthFailureStreakRef.current += 1;
+          if (healthFailureStreakRef.current >= 3) {
+            handleConnectivityLost();
+          }
           return;
         }
 
+        healthFailureStreakRef.current = 0;
         if (!networkReachableRef.current) {
           handleConnectivityRestored();
         }
@@ -1674,23 +1748,72 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
         if (cancelled) {
           return;
         }
+        healthFailureStreakRef.current += 1;
         logger.warn('connection', 'manager reachability probe failed', {
+          streak: healthFailureStreakRef.current,
           error: error instanceof Error ? error.message : String(error),
         });
-        handleConnectivityLost();
+        if (healthFailureStreakRef.current >= 3) {
+          handleConnectivityLost();
+        }
       }
     };
 
     void probeManagerReachability();
     const interval = setInterval(() => {
       void probeManagerReachability();
-    }, 3_000);
+    }, 3_500);
 
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
   }, [handleConnectivityLost, handleConnectivityRestored]);
+
+  // Keep encrypted WebSocket active below server proxy idleTimeout (120s) and detect half-open sockets.
+  useEffect(() => {
+    if (status !== 'connected') {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      if (
+        appStateRef.current !== 'active'
+        || statusRef.current !== 'connected'
+        || manualDisconnectRef.current
+        || reconnectingRef.current
+        || !v2TransportRef.current
+      ) {
+        return;
+      }
+      const transportBeforePing = v2TransportRef.current;
+      void sendMessageV2('system', 'ping', {}, 6_000).catch((pingErr) => {
+        if (
+          appStateRef.current !== 'active'
+          || statusRef.current !== 'connected'
+          || manualDisconnectRef.current
+          || reconnectingRef.current
+          || v2TransportRef.current !== transportBeforePing
+        ) {
+          return;
+        }
+        logger.warn('connection', 'periodic keepalive ping failed; resetting stale socket', {
+          error: pingErr instanceof Error ? pingErr.message : String(pingErr),
+        });
+        try {
+          v2TransportRef.current?.close();
+        } catch {
+          // ignore
+        }
+        v2TransportRef.current = null;
+        void runReconnectLoop('transport_closed');
+      });
+    }, 25_000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [runReconnectLoop, sendMessageV2, status]);
 
   useEffect(() => {
     void loadServerConfig().then((cfg) => {

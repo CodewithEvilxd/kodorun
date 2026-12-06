@@ -169,10 +169,11 @@ export function startPortServers(ports: number[]): void {
   }
 }
 
-export function stopAllServers(): void {
+export function stopAllServers(resetConfig = false): void {
   logger.info('proxy', 'stopping all localhost proxy servers', {
     activeServers: Array.from(activeServers.keys()).sort((a, b) => a - b),
     activeTunnels: activeTunnels.size,
+    resetConfig,
   });
   // Close all tunnels
   for (const [tunnelId] of activeTunnels) {
@@ -204,12 +205,15 @@ export function stopAllServers(): void {
   desiredPorts.clear();
   lastStoppedAt.clear();
 
-  sessionCode = null;
-  sessionPassword = null;
-  const fallbackGateway = getActiveGatewayUrl();
-  activeGatewayWsUrl = fallbackGateway;
-  failoverGatewayWsUrls = [fallbackGateway];
-  sendControlMessage = null;
+  if (resetConfig) {
+    sessionCode = null;
+    sessionPassword = null;
+    sessionGeneration = null;
+    const fallbackGateway = getActiveGatewayUrl();
+    activeGatewayWsUrl = fallbackGateway;
+    failoverGatewayWsUrls = [fallbackGateway];
+    sendControlMessage = null;
+  }
 }
 
 export function getActiveServers(): number[] {

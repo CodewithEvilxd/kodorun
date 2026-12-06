@@ -2,7 +2,7 @@
   "expo": {
     "name": "kodorun",
     "slug": "kodorun",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kodorun",
@@ -30,7 +30,7 @@
         "RECORD_AUDIO"
       ],
       "package": "dev.kodorun.app",
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "output": "static",

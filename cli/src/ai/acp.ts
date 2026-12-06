@@ -45,6 +45,9 @@ interface PendingRpc {
   resolve: (value: unknown) => void;
   reject: (err: Error) => void;
   timer: ReturnType<typeof setTimeout>;
+  resetInactivity?: () => void;
+  maxTimer?: ReturnType<typeof setTimeout>;
+  sessionId?: string;
 }
 
 interface PendingAcpPermission {
@@ -196,14 +199,20 @@ export class AcpProvider implements AIProvider {
         const exitDetail = lastStderr ? `${this.config.displayName} exited (${code}): ${lastStderr.slice(0, 200)}` : `${this.config.displayName} exited (${code})`;
         for (const [key, req] of this.pending) {
           clearTimeout(req.timer);
+          if (req.maxTimer) clearTimeout(req.maxTimer);
           req.reject(new Error(exitDetail));
           this.pending.delete(key);
         }
         if (!wasShuttingDown) {
           for (const [sid, status] of this.activeStatusBySession) {
             if (status === "running") {
+              this.activeTurnBySession.delete(sid);
               this.activeStatusBySession.set(sid, "idle");
-              this.emitter?.({ type: "session.idle", properties: { sessionID: sid } });
+              if (code && code !== 0) {
+                this.emitter?.({ type: "session.error", properties: { sessionID: sid, error: exitDetail } });
+              } else {
+                this.emitter?.({ type: "session.idle", properties: { sessionID: sid } });
+              }
             }
           }
         }
@@ -244,25 +253,70 @@ export class AcpProvider implements AIProvider {
     this.proc.stdin.write(JSON.stringify(payload) + "\n");
   }
 
-  private call(method: string, params: unknown, timeoutMs = 180_000): Promise<unknown> {
+  private call(
+    method: string,
+    params: unknown,
+    timeoutMs = 180_000,
+    activityOptions?: { sessionId?: string; maxTimeoutMs?: number },
+  ): Promise<unknown> {
     return new Promise((resolve, reject) => {
       const id = this.nextId++;
       const key = String(id);
-      const timer = setTimeout(() => {
-        if (this.pending.has(key)) {
-          this.pending.delete(key);
-          reject(new Error(`${this.config.displayName} RPC timeout: ${method}`));
-        }
-      }, timeoutMs);
-      this.pending.set(key, { resolve, reject, timer });
+      const cleanupTimers = (entry?: PendingRpc) => {
+        if (!entry) return;
+        clearTimeout(entry.timer);
+        if (entry.maxTimer) clearTimeout(entry.maxTimer);
+      };
+      const onInactivityTimeout = () => {
+        const entry = this.pending.get(key);
+        if (!entry) return;
+        cleanupTimers(entry);
+        this.pending.delete(key);
+        reject(new Error(`${this.config.displayName} RPC timeout: ${method}`));
+      };
+      const entry: PendingRpc = {
+        resolve: (value) => {
+          cleanupTimers(entry);
+          resolve(value);
+        },
+        reject: (err) => {
+          cleanupTimers(entry);
+          reject(err);
+        },
+        timer: setTimeout(onInactivityTimeout, timeoutMs),
+        sessionId: activityOptions?.sessionId,
+      };
+      if (activityOptions?.sessionId) {
+        entry.resetInactivity = () => {
+          clearTimeout(entry.timer);
+          entry.timer = setTimeout(onInactivityTimeout, timeoutMs);
+        };
+        const maxTimeoutMs = activityOptions.maxTimeoutMs ?? 45 * 60_000;
+        entry.maxTimer = setTimeout(() => {
+          if (this.pending.has(key)) {
+            cleanupTimers(entry);
+            this.pending.delete(key);
+            reject(new Error(`${this.config.displayName} exceeded max turn duration (${method})`));
+          }
+        }, maxTimeoutMs);
+      }
+      this.pending.set(key, entry);
       try {
         this.sendJson({ jsonrpc: "2.0", id, method, params });
       } catch (err) {
-        clearTimeout(timer);
+        cleanupTimers(entry);
         this.pending.delete(key);
         reject(err as Error);
       }
     });
+  }
+
+  private touchSessionActivity(sessionId: string): void {
+    for (const req of this.pending.values()) {
+      if (req.sessionId === sessionId && req.resetInactivity) {
+        req.resetInactivity();
+      }
+    }
   }
 
   private notify(method: string, params: unknown): void {
@@ -372,6 +426,7 @@ export class AcpProvider implements AIProvider {
     if (method !== "session/update") return;
     const sessionId = this.resolveLocalSessionId(readString(params.sessionId));
     if (!sessionId) return;
+    this.touchSessionActivity(sessionId);
     const update = asRecord(params.update);
     const kind = readString(update.sessionUpdate);
     if (!kind) return;
@@ -749,7 +804,12 @@ export class AcpProvider implements AIProvider {
           }
         }
 
-        await this.call("session/prompt", { sessionId: remoteId, prompt: promptBlocks }, 300_000);
+        await this.call(
+          "session/prompt",
+          { sessionId: remoteId, prompt: promptBlocks },
+          300_000,
+          { sessionId, maxTimeoutMs: 45 * 60_000 },
+        );
 
         const finishPart: Record<string, unknown> = {
           id: `${assistantMsgId}:finish`,
