@@ -24,7 +24,7 @@
       <img src="https://img.shields.io/badge/Android_APK-v1.0.8_(arm64--v8a)-138A3F?style=for-the-badge&logo=android&logoColor=white" alt="Android APK v1.0.8" />
     </a>
     <a href="https://github.com/codewithevilxd/kodorun">
-      <img src="https://img.shields.io/badge/CLI-kodorun--cli_v0.1.123-0F172A?style=for-the-badge&logo=npm&logoColor=white" alt="CLI v0.1.123" />
+      <img src="https://img.shields.io/badge/CLI-kodorun--cli_v0.1.124-0F172A?style=for-the-badge&logo=npm&logoColor=white" alt="CLI v0.1.124" />
     </a>
     <a href="./LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-4F46E5?style=for-the-badge" alt="MIT License" />
