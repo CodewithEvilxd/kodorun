@@ -220,6 +220,26 @@ export function getActiveTunnelCount(): number {
   return activeTunnels.size;
 }
 
+/**
+ * Ensures the app-side localhost TCP server is bound on `127.0.0.1:<port>` before
+ * WebView navigates to `http://localhost:<port>` or `http://127.0.0.1:<port>`.
+ */
+export async function ensureProxyPortListening(port: number, timeoutMs = 2_500): Promise<boolean> {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+  if (Platform.OS === 'web' || !TcpSocket) return false;
+
+  desiredPorts.add(port);
+  startPortIfNeeded(port, true);
+  if (activeServers.has(port)) return true;
+
+  const deadline = Date.now() + Math.max(200, timeoutMs);
+  while (Date.now() < deadline) {
+    await waitMs(35);
+    if (activeServers.has(port)) return true;
+  }
+  return activeServers.has(port);
+}
+
 // ============================================================================
 // Internal
 // ============================================================================

@@ -1,7 +1,7 @@
 {
-  "version": "1.0.8",
-  "versionCode": 3,
+  "version": "1.0.9",
+  "versionCode": 4,
   "arch": "arm64-v8a",
   "updateNeeded": false,
-  "android": "https://kodorun.vercel.app/downloads/kodorun-v1.0.8-arm64.apk"
+  "android": "https://kodorun.vercel.app/downloads/kodorun-v1.0.9-arm64.apk"
 }

@@ -3,10 +3,13 @@
 
 type RefreshCallback = () => void;
 type ShowPluginCallback = (pluginId: string) => void;
+type OpenBrowserUrlCallback = (url: string) => void;
 
 class InnerApi {
   private bottomBarRefresh: RefreshCallback | null = null;
   private showPlugin: ShowPluginCallback | null = null;
+  private openBrowserUrlHandler: OpenBrowserUrlCallback | null = null;
+  private pendingBrowserUrl: string | null = null;
 
   // Register the bottom bar's refresh function
   registerBottomBar(refresh: RefreshCallback) {
@@ -29,6 +32,31 @@ class InnerApi {
 
   unregisterPluginNavigation() {
     this.showPlugin = null;
+  }
+
+  registerBrowserOpenUrl(handler: OpenBrowserUrlCallback) {
+    this.openBrowserUrlHandler = handler;
+  }
+
+  unregisterBrowserOpenUrl() {
+    this.openBrowserUrlHandler = null;
+  }
+
+  openBrowserUrl(url: string) {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    this.showPlugin?.("browser");
+    if (this.openBrowserUrlHandler) {
+      this.openBrowserUrlHandler(trimmed);
+      return;
+    }
+    this.pendingBrowserUrl = trimmed;
+  }
+
+  consumePendingBrowserUrl(): string | null {
+    const pending = this.pendingBrowserUrl;
+    this.pendingBrowserUrl = null;
+    return pending;
   }
 
   showBrainrot() {

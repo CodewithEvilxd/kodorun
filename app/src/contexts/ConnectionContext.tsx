@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback, useRef, useEff
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
-import { configureProxy, startPortServers, stopAllServers } from '@/lib/proxyServer';
+import { configureProxy, ensureProxyPortListening, startPortServers, stopAllServers } from '@/lib/proxyServer';
 import { logger } from '@/lib/logger';
 import { V2SessionTransport } from '@/lib/transport/v2';
 import { getActiveGatewayUrl, getActiveManagerUrl, loadServerConfig } from '@/lib/env';
@@ -396,6 +396,9 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
   const reconnectAttemptRef = useRef(0);
   const discoveredPortsRef = useRef<number[]>([]);
   const trackedPortsRef = useRef<number[]>([]);
+  const statusRef = useRef<ConnectionStatus>(status);
+  statusRef.current = status;
+  const requestedProxyPortsRef = useRef<Set<number>>(new Set());
 
   const setReconnectUiState = useCallback((reason: 'offline' | 'reconnecting' | null) => {
     setInteractionBlockReason(reason);
@@ -779,23 +782,23 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
 
   const applyProxyState = useCallback((trackedPorts: number[], openPorts: number[]) => {
     const nextTrackedPorts = [...trackedPorts].sort((a, b) => a - b);
-    const nextOpenPorts = [...openPorts].sort((a, b) => a - b);
+    const mergedOpen = Array.from(new Set([...openPorts, ...requestedProxyPortsRef.current])).sort((a, b) => a - b);
     trackedPortsRef.current = nextTrackedPorts;
-    discoveredPortsRef.current = nextOpenPorts;
+    discoveredPortsRef.current = mergedOpen;
     setTrackedProxyPorts(nextTrackedPorts);
-    setDiscoveredProxyPorts(nextOpenPorts);
+    setDiscoveredProxyPorts(mergedOpen);
 
     logger.info('connection', 'applied proxy state', {
       trackedPorts: nextTrackedPorts,
-      openPorts: nextOpenPorts,
-      appState: AppState.currentState,
-      status,
+      openPorts: mergedOpen,
+      appState: appStateRef.current,
+      status: statusRef.current,
     });
 
-    if (AppState.currentState === 'active' && status === 'connected') {
-      startPortServers(nextOpenPorts);
+    if (appStateRef.current === 'active' && statusRef.current === 'connected') {
+      startPortServers(mergedOpen);
     }
-  }, [status]);
+  }, []);
 
   const refreshProxyState = useCallback(async () => {
     const response = await sendControl('proxy', 'getState');
@@ -809,6 +812,8 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
   }, [applyProxyState, sendControl]);
 
   const trackProxyPort = useCallback(async (port: number) => {
+    requestedProxyPortsRef.current.add(port);
+    const listeningLocallyPromise = ensureProxyPortListening(port).catch(() => false);
     const response = await sendControl('proxy', 'trackPort', { port });
     const trackedPorts = Array.isArray(response.payload?.trackedPorts)
       ? response.payload.trackedPorts.filter((value): value is number => typeof value === 'number')
@@ -817,9 +822,11 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
       ? response.payload.openPorts.filter((value): value is number => typeof value === 'number')
       : [];
     applyProxyState(trackedPorts, openPorts);
+    await listeningLocallyPromise;
   }, [applyProxyState, sendControl]);
 
   const untrackProxyPort = useCallback(async (port: number) => {
+    requestedProxyPortsRef.current.delete(port);
     const response = await sendControl('proxy', 'untrackPort', { port });
     const trackedPorts = Array.isArray(response.payload?.trackedPorts)
       ? response.payload.trackedPorts.filter((value): value is number => typeof value === 'number')
@@ -977,19 +984,20 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
           if (message.ns === 'proxy' && message.action === 'ports_discovered') {
             const ports = message.payload?.ports as number[];
             if (Array.isArray(ports)) {
-              discoveredPortsRef.current = ports;
-              setDiscoveredProxyPorts(ports);
-              logger.info('connection', 'received proxy ports', { ports });
-              if (AppState.currentState === 'active') {
+              const merged = Array.from(new Set([...ports, ...requestedProxyPortsRef.current])).sort((a, b) => a - b);
+              discoveredPortsRef.current = merged;
+              setDiscoveredProxyPorts(merged);
+              logger.info('connection', 'received proxy ports', { ports: merged });
+              if (appStateRef.current === 'active') {
                 logger.info('connection', 'starting localhost proxy servers from discovered ports', {
-                  ports,
-                  appState: AppState.currentState,
+                  ports: merged,
+                  appState: appStateRef.current,
                 });
-                startPortServers(ports);
+                startPortServers(merged);
               } else {
                 logger.info('connection', 'deferring localhost proxy server start until app active', {
-                  ports,
-                  appState: AppState.currentState,
+                  ports: merged,
+                  appState: appStateRef.current,
                 });
               }
             }
@@ -1428,6 +1436,7 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
       const defaultGw = getActiveGatewayUrl();
       gatewaysRef.current = [defaultGw];
       activeGatewayRef.current = defaultGw;
+      requestedProxyPortsRef.current.clear();
       discoveredPortsRef.current = [];
       trackedPortsRef.current = [];
       setTrackedProxyPorts([]);
@@ -1692,6 +1701,12 @@ export function ConnectionProvider({ children }: { children: React.ReactNode }) 
     });
     void clearStoredSession();
   }, [clearStoredSession]);
+
+  useEffect(() => {
+    if (status === 'connected') {
+      void refreshProxyState().catch(() => {});
+    }
+  }, [refreshProxyState, status]);
 
   useEffect(() => {
     logger.info('connection', 'provider state updated', {

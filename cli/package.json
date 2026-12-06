@@ -1,6 +1,6 @@
 {
   "name": "kodorun-cli",
-  "version": "0.1.124",
+  "version": "0.1.125",
   "description": "Encrypted Host CLI bridge for KodoRun — pair your local workstation repository, AI coding agents, Git, and 24fps Rust PTY terminal with your phone.",
   "keywords": [
     "kodorun",

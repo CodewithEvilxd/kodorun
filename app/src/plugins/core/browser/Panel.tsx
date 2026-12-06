@@ -7,6 +7,9 @@ import { useSessionRegistryActions } from "@/contexts/SessionRegistry";
 import { useTheme } from "@/contexts/ThemeContext";
 import { typography } from "@/constants/themes";
 import { logger } from "@/lib/logger";
+import { extractLocalhostPort, resolveBrowserUrlInput } from "@/lib/browserUrl";
+import { ensureProxyPortListening } from "@/lib/proxyServer";
+import { innerApi } from "@/plugins/innerApi";
 import { X, ArrowLeft, ArrowRight, RotateCw, Search, Maximize2, Minimize2, SquareMousePointer } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -177,7 +180,7 @@ const DEVSOLE_STUBS: Record<
 export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
   const { t } = useTranslation();
   const { colors, radius, fonts, isDark } = useTheme();
-  const { discoveredProxyPorts, trackedProxyPorts, refreshProxyState, trackProxyPort, untrackProxyPort } = useConnection();
+  const { status: connectionStatus, discoveredProxyPorts, trackedProxyPorts, refreshProxyState, trackProxyPort, untrackProxyPort } = useConnection();
   const { register, unregister } = useSessionRegistryActions();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -1796,31 +1799,76 @@ export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
     delete pageUrlByTabRef.current[tabId];
   }, [activeTabId, tabs]);
 
-  const handleUrlSubmit = () => {
-    let url = urlInput.trim();
+  const prepareLocalhostProxy = useCallback(async (port: number | null) => {
+    if (!port) return;
+    const listenPromise = ensureProxyPortListening(port).catch(() => false);
+    if (connectionStatus === "connected") {
+      await Promise.race([
+        trackProxyPort(port).catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 1_500)),
+      ]);
+    }
+    await listenPromise;
+  }, [connectionStatus, trackProxyPort]);
+
+  const openUrlInBrowser = useCallback(async (rawInput: string) => {
+    const { url, localPort } = resolveBrowserUrlInput(rawInput);
     if (!url) return;
 
-    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-      if (url.includes(".") && !url.includes(" ")) {
-        url = "https://" + url;
-      } else {
-        url = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
-      }
-    }
-
-    logger.info("browser", "submitting browser url", {
-      tabId: activeTabId,
-      rawInput: urlInput,
+    await prepareLocalhostProxy(localPort);
+    logger.info("browser", "navigating browser to url", {
+      rawInput,
       resolvedUrl: url,
+      localPort,
       ...classifyBrowserUrl(url),
     });
 
-    setTabs(
-      tabs.map((tab) => (tab.id === activeTabId ? { ...tab, url } : tab))
-    );
+    setTabs((currentTabs) => {
+      const targetId = activeTabId && currentTabs.some((t) => t.id === activeTabId)
+        ? activeTabId
+        : currentTabs[0]?.id;
+      if (targetId) {
+        setActiveTabId(targetId);
+        return currentTabs.map((t) => (t.id === targetId ? { ...t, url, ready: true } : t));
+      }
+      const newId = Date.now().toString();
+      const newTab: Tab = {
+        id: newId,
+        url,
+        title: localPort ? `localhost:${localPort}` : t('browser.newTab'),
+        loading: true,
+        ready: true,
+      };
+      setActiveTabId(newId);
+      setConsoleEntriesByTab((current) => ({ ...current, [newId]: [] }));
+      setNetworkEntriesByTab((current) => ({ ...current, [newId]: [] }));
+      setElementsSnapshotByTab((current) => ({ ...current, [newId]: null }));
+      setResourcesSnapshotByTab((current) => ({ ...current, [newId]: null }));
+      setInfoSnapshotByTab((current) => ({ ...current, [newId]: null }));
+      setElementsInspectingByTab((current) => ({ ...current, [newId]: false }));
+      setElementsFocusByTab((current) => ({ ...current, [newId]: null }));
+      setDevsoleStateByTab((current) => ({ ...current, [newId]: getDefaultDevsoleState() }));
+      pageUrlByTabRef.current[newId] = url;
+      return [newTab];
+    });
     setUrlInput(displayUrl(url));
     setIsFocused(false);
+  }, [activeTabId, prepareLocalhostProxy, t]);
+
+  const handleUrlSubmit = () => {
+    const raw = urlInput.trim();
+    if (!raw) return;
+    setIsFocused(false);
+    void openUrlInBrowser(raw);
   };
+
+  const handleReloadTab = useCallback(async (tabId: string) => {
+    const targetTab = tabs.find((item) => item.id === tabId);
+    if (targetTab?.url) {
+      await prepareLocalhostProxy(extractLocalhostPort(targetTab.url));
+    }
+    webViewRefs.current[tabId]?.reload();
+  }, [prepareLocalhostProxy, tabs]);
 
   const toggleDevsole = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -2080,6 +2128,17 @@ export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
 
   useEffect(() => () => unregister('browser'), [unregister]);
 
+  useEffect(() => {
+    innerApi.registerBrowserOpenUrl((url) => {
+      void openUrlInBrowser(url);
+    });
+    const pending = innerApi.consumePendingBrowserUrl();
+    if (pending) {
+      void openUrlInBrowser(pending);
+    }
+    return () => innerApi.unregisterBrowserOpenUrl();
+  }, [openUrlInBrowser]);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg.base, paddingBottom: bottomBarHeight }}>
       {/* Header */}
@@ -2159,7 +2218,7 @@ export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
                   />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  onPress={() => webViewRefs.current[activeTabId]?.reload()}
+                  onPress={() => { if (activeTabId) void handleReloadTab(activeTabId); }}
                   style={{
                     width: 32,
                     height: 40,
@@ -2276,16 +2335,63 @@ export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
 
         {/* WebView Container */}
         {tabs.length === 0 ? (
-          <EmptyStateCard
-            icon="browser"
-            badgeColor={colors.ios.blue}
-            title={t('common.noTabsOpen')}
-            subtitle="Preview localhost servers, inspect console logs & DOM elements."
-            actionLabel={t('common.openNewTab')}
-            actionIcon="plus"
-            onAction={createNewTab}
-            bottomPadding={bottomBarHeight * 0.35}
-          />
+          <View style={{ flex: 1 }}>
+            <EmptyStateCard
+              icon="browser"
+              badgeColor={colors.ios.blue}
+              title={t('common.noTabsOpen')}
+              subtitle="Preview localhost servers, inspect console logs & DOM elements."
+              actionLabel={discoveredProxyPorts.length > 0 ? `Open localhost:${discoveredProxyPorts[0]}` : t('common.openNewTab')}
+              actionIcon="plus"
+              onAction={() => {
+                if (discoveredProxyPorts.length > 0) {
+                  void openUrlInBrowser(`http://localhost:${discoveredProxyPorts[0]}`);
+                } else {
+                  createNewTab();
+                }
+              }}
+              bottomPadding={discoveredProxyPorts.length > 0 ? 16 : bottomBarHeight * 0.35}
+            />
+            {discoveredProxyPorts.length > 0 && (
+              <View style={{ paddingHorizontal: 20, paddingBottom: bottomBarHeight + 16, alignItems: "center", gap: 10 }}>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+                  {discoveredProxyPorts.map((port) => (
+                    <TouchableOpacity
+                      key={port}
+                      onPress={() => void openUrlInBrowser(`http://localhost:${port}`)}
+                      activeOpacity={0.8}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 8,
+                        borderRadius: radius.full,
+                        backgroundColor: colors.ios.cardBg,
+                        borderWidth: 1,
+                        borderColor: colors.ios.hairline,
+                      }}
+                    >
+                      <Text style={{ color: colors.ios.blue, fontSize: 13, fontFamily: fonts.mono.medium }}>
+                        {`localhost:${port}`}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                  <TouchableOpacity
+                    onPress={createNewTab}
+                    activeOpacity={0.8}
+                    style={{
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: radius.full,
+                      backgroundColor: colors.bg.raised,
+                    }}
+                  >
+                    <Text style={{ color: colors.fg.muted, fontSize: 13, fontFamily: fonts.sans.medium }}>
+                      {t('common.openNewTab')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
         ) : (
           tabs.map((tab) => (
             <View
@@ -2486,9 +2592,48 @@ export default function BrowserPanel({ bottomBarHeight }: PluginPanelProps) {
                   }}
                   javaScriptEnabled={true}
                   domStorageEnabled={true}
+                  mixedContentMode="always"
                   allowsInlineMediaPlayback={true}
                   mediaPlaybackRequiresUserAction={false}
                   startInLoadingState={true}
+                  renderError={(errorDomain, errorCode, errorDesc) => (
+                    <View
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        backgroundColor: colors.bg.base,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 24,
+                        gap: 12,
+                      }}
+                    >
+                      <Text style={{ color: colors.fg.default, fontSize: 16, fontFamily: fonts.sans.semibold, textAlign: "center" }}>
+                        {extractLocalhostPort(tab.url) ? "Waiting for localhost server" : "Unable to load page"}
+                      </Text>
+                      <Text style={{ color: colors.fg.muted, fontSize: 13, fontFamily: fonts.mono.regular, textAlign: "center" }}>
+                        {errorDesc || errorDomain || `Error ${errorCode}`}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => void handleReloadTab(tab.id)}
+                        activeOpacity={0.82}
+                        style={{
+                          marginTop: 4,
+                          paddingHorizontal: 18,
+                          paddingVertical: 10,
+                          borderRadius: radius.full,
+                          backgroundColor: colors.ios.blue,
+                        }}
+                      >
+                        <Text style={{ color: "#FFFFFF", fontSize: 14, fontFamily: fonts.sans.semibold }}>
+                          Retry
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                   renderLoading={() => (
                     <View
                       style={{

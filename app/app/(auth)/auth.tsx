@@ -22,7 +22,7 @@ import KodoRunLogo from "@/components/KodoRunLogo";
 const TABLET_BREAKPOINT = 768;
 const TERMS_URL = getSiteUrl("/terms");
 const PRIVACY_URL = getSiteUrl("/privacy");
-const APP_VERSION = Constants.expoConfig?.version || "1.0.8";
+const APP_VERSION = Constants.expoConfig?.version || "1.0.9";
 const UPDATE_CHECK_URL = ENV_UPDATE_CHECK_URL;
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 

@@ -9,7 +9,8 @@ import {
   View,
   Alert,
 } from 'react-native';
-import { X, RefreshCw, AlertTriangle, Wifi, Search } from 'lucide-react-native';
+import { X, RefreshCw, AlertTriangle, Wifi, Search, ExternalLink } from 'lucide-react-native';
+import { innerApi } from '@/plugins/innerApi';
 import Header, { useHeaderHeight } from "@/components/Header";
 import EmptyStateCard from '@/components/EmptyStateCard';
 import NotConnected from '@/components/NotConnected';
@@ -302,6 +303,26 @@ function PortsPanel({ instanceId, isActive, bottomBarHeight }: PluginPanelProps)
                             ) : null}
                           </View>
                         </View>
+
+                        <TouchableOpacity
+                          onPress={() => innerApi.openBrowserUrl(`http://localhost:${port.port}`)}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                            height: 30,
+                            paddingHorizontal: 10,
+                            borderRadius: 15,
+                            backgroundColor: colors.ios.blue + '18',
+                            marginLeft: spacing[2],
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                        >
+                          <ExternalLink size={12} color={colors.ios.blue} strokeWidth={2.2} />
+                          <Text style={{ fontSize: 12, fontFamily: fonts.sans.semibold, color: colors.ios.blue }}>
+                            Open
+                          </Text>
+                        </TouchableOpacity>
 
                         <TouchableOpacity
                           onPress={() => killPort(port.port)}

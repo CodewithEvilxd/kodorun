@@ -1,7 +1,7 @@
 {
   "name": "kodorun",
   "main": "expo-router/entry",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src/lib/transport/protocol.test.mjs",
+    "test": "bun test src/lib/transport/protocol.test.mjs src/lib/browserUrl.test.mjs",
     "build:editor-webview": "node scripts/build-editor-webview.mjs",
     "hotupdater:deploy": "hot-updater deploy -i"
   },

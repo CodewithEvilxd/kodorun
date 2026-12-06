@@ -174,7 +174,12 @@ interface ActiveTunnel {
   closing: boolean;
 }
 const activeTunnels = new Map<string, ActiveTunnel>();
-const PORT_SYNC_INTERVAL_MS = 30_000;
+const PORT_SYNC_INTERVAL_MS = 5_000;
+const COMMON_DEV_PORTS = [
+  3000, 3001, 3002, 3003, 3008, 4000, 4173, 4200, 4321, 4500,
+  5000, 5001, 5173, 5174, 5175, 5500, 5555, 8000, 8001, 8080,
+  8081, 8088, 8443, 8787, 8888, 9000, 9090,
+] as const;
 
 const CLI_LOCAL_TCP_CONNECT_TIMEOUT_MS = 2_500;
 const PROXY_WS_CONNECT_TIMEOUT_MS = 12_000;
@@ -283,7 +288,7 @@ function parseExtraPortsFromArgs(args: string[]): number[] {
 
 const EXTRA_PORTS = parseExtraPortsFromArgs(CLI_ARGS);
 const FORCE_NEW_CODE = hasAnyFlag(CLI_ARGS, "--new", "-n");
-const trackedProxyPorts = new Set<number>(EXTRA_PORTS);
+const trackedProxyPorts = new Set<number>([...COMMON_DEV_PORTS, ...EXTRA_PORTS]);
 function samePortSet(a: number[], b: number[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
