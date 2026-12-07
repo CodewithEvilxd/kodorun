@@ -1,0 +1,214 @@
+package dev.kodorun.pocket.ui.components
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.kodorun.pocket.BuildConfig
+import dev.kodorun.pocket.Graph
+import dev.kodorun.pocket.data.Updater
+import dev.kodorun.pocket.data.Updater.State
+import dev.kodorun.pocket.ui.theme.Oc
+
+/** Open the update window by hand (from "About"). */
+object UpdateUi { val open = mutableStateOf(false) }
+
+/**
+ * The "Update available" window: checks GitHub by itself on launch and, if there's a new version,
+ * shows it with an Install button, then a download with progress and the system installer.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UpdateHost() {
+    val st by Updater.state.collectAsState()
+    var dismissed by remember { mutableStateOf("") }
+    // not only on launch: the app lives in the background for days, so coming back to it checks too
+    val resumeOwner = LocalLifecycleOwner.current
+    DisposableEffect(resumeOwner) {
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) Updater.autoCheck() }
+        resumeOwner.lifecycle.addObserver(o)
+        onDispose { resumeOwner.lifecycle.removeObserver(o) }
+    }
+    val r = when (val s = st) {
+        is State.Available -> s.r
+        is State.Downloading -> s.r
+        is State.Installing -> s.r
+        is State.Failed -> s.r
+        else -> null
+    }
+    // the window pops up by itself only for a new version that wasn't skipped or dismissed
+    val auto = r != null && r.tag != Graph.prefs.updateSkipped && r.tag != dismissed
+    // closed with "Later": a small bar at the top stays, one tap opens the window again
+    if (!UpdateUi.open.value && !auto) {
+        if (r != null && st is State.Available && r.tag != Graph.prefs.updateSkipped) UpdateBar(r) { UpdateUi.open.value = true }
+        else { WhatsNewHost(); OcNotice() }
+        return
+    }
+    if (UpdateUi.open.value && st is State.Idle) LaunchedEffect(Unit) { Updater.check() }
+
+    val c = Oc.c
+    val ctx = LocalContext.current
+    var allowed by remember { mutableStateOf(Updater.canInstall(ctx)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val o = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) allowed = Updater.canInstall(ctx) }
+        owner.lifecycle.addObserver(o)
+        onDispose { owner.lifecycle.removeObserver(o) }
+    }
+    fun close() { UpdateUi.open.value = false; if (r != null) dismissed = r.tag }
+
+    MagnetSheet(onDismiss = ::close, half = false, color = c.surface, corner = 28.dp, handle = false) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 24.dp)) {
+            Txt(
+                when (st) {
+                    is State.Checking, is State.Idle -> "Checking for updates…"
+                    is State.UpToDate -> "You're up to date"
+                    is State.Failed -> "Update didn't go through"
+                    else -> "Update available"
+                },
+                size = 22.sp, weight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(6.dp))
+            Txt(
+                if (r != null) "v${Updater.current}  →  ${r.name.removePrefix("v").let { "v$it" }}" else "v${Updater.current} is the newest version on GitHub.",
+                size = 15.sp, color = c.textDim,
+            )
+            if (r != null && r.notes.isNotBlank() && st !is State.Failed) {
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(16.dp)).background(c.surfaceHigh).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    Txt(r.notes.replace("**", "").replace(Regex("(?m)^- "), "•  ").trim(), size = 14.sp, lineHeight = 20.sp)
+                }
+            }
+            (st as? State.Failed)?.let { Spacer(Modifier.height(12.dp)); Txt(it.message, size = 14.sp, color = c.danger, lineHeight = 20.sp) }
+            if (BuildConfig.DEBUG && r != null) {
+                Spacer(Modifier.height(10.dp))
+                Txt("This is a test build: the release app installs next to it.", size = 13.sp, color = c.textDim)
+            }
+            Spacer(Modifier.height(20.dp))
+            when (val s = st) {
+                is State.Downloading -> {
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.surfaceHigh)) {
+                        Box(Modifier.fillMaxWidth(s.progress.coerceIn(0.02f, 1f)).height(6.dp).clip(CircleShape).background(c.accent))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Txt("Downloading… ${(s.progress * 100).toInt()}%" + if (s.r.size > 0) "  ·  ${s.r.size / 1_048_576} MB" else "", size = 14.sp, color = c.textDim)
+                }
+                is State.Installing -> Txt("Opening the installer…", size = 14.sp, color = c.textDim)
+                is State.Available, is State.Failed -> if (r == null) Pill("Try again", { Updater.check() }, Modifier.fillMaxWidth())
+                    else if (!allowed) {
+                        Txt("Android asks once to let OpenCode install updates.", size = 14.sp, color = c.textDim, lineHeight = 20.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Pill("Allow installs", { Updater.openInstallPermission(ctx) }, Modifier.fillMaxWidth())
+                    } else Pill(if (s is State.Failed) "Try again" else "Install", { Updater.install(ctx, r) }, Modifier.fillMaxWidth())
+                else -> Pill("Close", ::close, Modifier.fillMaxWidth(), filled = false)
+            }
+            if (r != null && (st is State.Available || st is State.Failed)) {
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Txt("Skip this version", Modifier.clip(CircleShape).tap(scale = 1f) { Graph.prefs.updateSkipped = r.tag; close() }.padding(vertical = 12.dp), size = 15.sp, color = c.textDim)
+                    Txt("Later", Modifier.clip(CircleShape).tap(scale = 1f, onClick = ::close).padding(vertical = 12.dp), size = 15.sp, color = c.text)
+                }
+            }
+        }
+    }
+}
+
+/** "v… is out — Update": a quiet bar under the status bar while an update waits. */
+@Composable
+private fun UpdateBar(r: dev.kodorun.pocket.data.Updater.Release, onOpen: () -> Unit) {
+    val c = Oc.c
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 52.dp), contentAlignment = Alignment.TopCenter) {
+        Row(
+            Modifier.clip(CircleShape).background(c.surfaceHigh).border(1.dp, c.border, CircleShape).tap(scale = 0.96f, onClick = onOpen).padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(c.accent))
+            Spacer(Modifier.width(10.dp))
+            Txt("${r.name.removePrefix("v").let { "v$it" }} is out", size = 14.sp)
+            Spacer(Modifier.width(10.dp))
+            Txt("Update", size = 14.sp, color = c.accent, weight = FontWeight.Medium)
+        }
+    }
+}
+
+/**
+ * After an update: "Updated to v…" with what's new in it, once per version. The lines come from
+ * [WhatsNew]; a version without lines shows nothing.
+ */
+@Composable
+private fun WhatsNewHost() {
+    val p = Graph.prefs
+    val now = Updater.current
+    if (!p.onboarded || p.seenVersion == now) return
+    val lines = WhatsNew.notes[now]
+    if (lines.isNullOrEmpty()) { LaunchedEffect(now) { p.seenVersion = now }; return }
+    val offer = false
+    UpdateCard(now, lines, offer) { p.designOffered = true; p.seenVersion = now }
+}
+
+/** What each version brought, said simply. The newest goes on top; add a line per feature when it lands. */
+object WhatsNew {
+    val notes: Map<String, List<String>> = mapOf(
+        "1.0.0" to listOf(
+            "KodoPocket standalone edition — runs Ubuntu 24.04 & OpenCode right on your Android phone",
+            "New Pocket Fox mascot, Obsidian & Paper Cobalt studio UI, and Floating Navigation Dock",
+            "Live HTML artifacts, inline plots & diagrams, subagent teams, GitHub cloning, and Phone Tools",
+        ),
+    )
+}
+
+
+/** "OpenCode updated to …" for a few seconds after the server switched to a new build. */
+@Composable
+private fun OcNotice() {
+    val p = Graph.prefs
+    if (p.ocNotice.isBlank()) return
+    val c = Oc.c
+    LaunchedEffect(p.ocNotice) { kotlinx.coroutines.delay(8000); p.ocNotice = "" }
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 52.dp), contentAlignment = Alignment.TopCenter) {
+        Row(
+            Modifier.clip(CircleShape).background(c.surfaceHigh).border(1.dp, c.border, CircleShape).tap(scale = 0.96f) { p.ocNotice = "" }.padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(c.ok))
+            Spacer(Modifier.width(10.dp))
+            Txt("OpenCode updated to ${p.ocNotice}", size = 14.sp)
+        }
+    }
+}

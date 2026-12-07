@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#FF0B0B0E</color>
+    <color name="ic_bg_pocket_obsidian">#FF0B0B0E</color>
+    <color name="ic_bg_pocket_paper">#FFF5F4F2</color>
+    <color name="ic_bg_pocket_cobalt">#FF0A2463</color>
+    <color name="ic_bg_pocket_emerald">#FF09231B</color>
+    <color name="ic_bg_pocket_terminal">#FF05070B</color>
+</resources>
