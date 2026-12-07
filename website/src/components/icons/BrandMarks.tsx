@@ -193,3 +193,80 @@ export function KodoRunLogoMark({ className, ...props }: BrandProps) {
     </svg>
   );
 }
+
+/**
+ * Geometric KodoPocket vector mark matching the snow-white & sapphire coding fox
+ * peeking out of a stitched obsidian/cobalt terminal pocket sleeve with emerald live dot.
+ */
+export function KodoPocketLogoMark({ className, ...props }: BrandProps) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `kp-logo-grad-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="12" y1="28" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1e7bff" />
+          <stop offset="55%" stopColor="#0055ff" />
+          <stop offset="100%" stopColor="#0039c2" />
+        </linearGradient>
+      </defs>
+
+      {/* Fox head, pointed ears & fluffy cheeks */}
+      <path
+        d="M17.5 31 L11.5 28 L14 25.2 L10.5 23 C13.2 17 14.5 9.2 18.6 6.2 C22.8 7.5 26 11 28.4 13.6 L30.8 11.4 L33.2 8.2 L35.2 12.2 L38 13 C40.5 10.6 43.4 7.5 47.4 6.2 C51.5 9.2 52.8 17 55.5 23 L52 25.2 L54.5 28 L48.5 31 Z"
+        fill="#ffffff"
+        stroke="#0f172a"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+
+      {/* Vivid cobalt inner ears */}
+      <path d="M19.5 10.2 C17.5 14 17.4 19 19.8 21.8 C22.8 19.8 25.2 17.4 26.6 15.2 Z" fill={`url(#${gradId})`} />
+      <path d="M46.5 10.2 C48.5 14 48.6 19 46.2 21.8 C43.2 19.8 40.8 17.4 39.4 15.2 Z" fill={`url(#${gradId})`} />
+
+      {/* Happy curved cobalt eyes */}
+      <path d="M21 22.8 Q24.5 19.2 28 22.8" stroke="#0055ff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M38 22.8 Q41.5 19.2 45 22.8" stroke="#0055ff" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+
+      {/* Dark nose */}
+      <path d="M30 24.8 L36 24.8 C36 27 34.4 28.2 33 28.2 C31.6 28.2 30 27 30 24.8 Z" fill="#0f172a" />
+
+      {/* Stitched cobalt + obsidian pocket shield */}
+      <path
+        d="M15 29.8 L51 29.8 L51 43.5 C51 47.2 37.5 54 33 55 C28.5 54 15 47.2 15 43.5 Z"
+        fill={`url(#${gradId})`}
+        stroke="#0f172a"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17.8 33.4 L48.2 33.4 L48.2 42.8 C48.2 45.4 36.6 50.8 33 51.6 C29.4 50.8 17.8 45.4 17.8 42.8 Z"
+        fill="#0b1120"
+      />
+      {/* Diagonal cobalt top cuff flap */}
+      <path
+        d="M15 29.8 L51 29.8 L51 33 L24.5 37.6 L15 33.5 Z"
+        fill="#1e7bff"
+        stroke="#0f172a"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+
+      {/* White paws gripping cuff */}
+      <ellipse cx="24" cy="29.4" rx="4.4" ry="2.7" fill="#ffffff" stroke="#0f172a" strokeWidth="1.8" />
+      <ellipse cx="42" cy="29.4" rx="4.4" ry="2.7" fill="#ffffff" stroke="#0f172a" strokeWidth="1.8" />
+
+      {/* >_ terminal glyph & emerald runtime live dot */}
+      <path d="M27.2 39.8 L31.6 42.6 L27.2 45.4" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="33.4" y1="46" x2="38.6" y2="46" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="45.2" cy="36.8" r="2.1" fill="#10b981" />
+    </svg>
+  );
+}

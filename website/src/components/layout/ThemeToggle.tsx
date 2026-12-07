@@ -31,6 +31,14 @@ export function ThemeToggle() {
   const toggleTheme = () => {
     const nextDark = !dark;
     const root = document.documentElement;
+    // Temporarily suppress transitions for 1 frame so custom properties + transition-colors swap atomically
+    const style = document.createElement("style");
+    style.appendChild(
+      document.createTextNode(
+        "*,*::before,*::after{transition-property:none!important;transition-duration:0s!important;}",
+      ),
+    );
+    document.head.appendChild(style);
     if (nextDark) {
       root.classList.add("dark");
       localStorage.setItem("kodorun-theme", "dark");
@@ -38,6 +46,10 @@ export function ThemeToggle() {
       root.classList.remove("dark");
       localStorage.setItem("kodorun-theme", "light");
     }
+    void window.getComputedStyle(root).color;
+    window.setTimeout(() => {
+      style.remove();
+    }, 50);
   };
 
   return (

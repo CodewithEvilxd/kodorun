@@ -4,6 +4,8 @@ import { KODORUN_PRODUCT } from "@/data/kodorun";
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     { path: "", changeFrequency: "weekly" as const, priority: 1 },
+    { path: "/kodorun", changeFrequency: "weekly" as const, priority: 0.95 },
+    { path: "/pocket", changeFrequency: "weekly" as const, priority: 0.95 },
     { path: "/install", changeFrequency: "monthly" as const, priority: 0.9 },
     { path: "/docs", changeFrequency: "weekly" as const, priority: 0.9 },
     { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.6 },

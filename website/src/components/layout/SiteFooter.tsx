@@ -48,23 +48,33 @@ export function SiteFooter() {
               </h3>
               <ul className="mt-3 space-y-2.5 text-[14px] font-medium text-[var(--text-primary)]/90">
                 <li>
-                  <Link href="/#workflow" className="hover:text-[var(--text-primary)]">
+                  <Link href="/kodorun" className="hover:text-[var(--text-primary)]">
+                    KodoRun (PC Bridge)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kodorun#workflow" className="hover:text-[var(--text-primary)]">
                     Workflow &amp; PTY
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#architecture" className="hover:text-[var(--text-primary)]">
+                  <Link href="/kodorun#architecture" className="hover:text-[var(--text-primary)]">
                     V2 E2EE Cutaway
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#features" className="hover:text-[var(--text-primary)]">
+                  <Link href="/kodorun#features" className="hover:text-[var(--text-primary)]">
                     Capabilities
                   </Link>
                 </li>
                 <li>
                   <Link href="/install#apk-download" className="hover:text-[var(--text-primary)]">
                     Download Android APK
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/pocket" className="whitespace-nowrap hover:text-[var(--text-primary)]">
+                    KodoPocket APK
                   </Link>
                 </li>
                 <li>
@@ -115,6 +125,7 @@ export function SiteFooter() {
               </h3>
               <ul className="mt-3 space-y-2.5 font-mono text-[12.5px] font-medium text-[var(--text-primary)]/88">
                 <li>app/ · Expo RN</li>
+                <li>standalone/ · Kotlin</li>
                 <li>cli/ · kodorun-cli</li>
                 <li>server/pty · Rust</li>
                 <li>server/proxy · Bun</li>

@@ -292,6 +292,7 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
     const gl = canvas.getContext("webgl", {
       alpha: false,
       antialias: false,
+      preserveDrawingBuffer: true,
       powerPreference: "low-power",
     });
 
@@ -367,10 +368,10 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
     let visible = true;
     let startTs = 0;
     let lastTs = 0;
+    let lastDrawTs = 0;
     let rafId = 0;
     let slowFrames = 0;
     let sampleFrames = 0;
-    let frameTick = 0;
 
     const targetLean = { x: 0, y: 0 };
     const currentLean = { x: 0, y: 0 };
@@ -395,7 +396,7 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
 
     let lastExit = -1;
 
-    const tick = (now: number) => {
+    const tick = (now: number, forceDraw = false) => {
       rafId = 0;
       if (!alive || !ready) return;
 
@@ -434,23 +435,22 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
       const rawDevelop = Math.min(1, Math.max(0, elapsed / 0.42));
       const develop = reducedMotion
         ? 1
-        : 0.62 + 0.38 * (1 - Math.pow(1 - rawDevelop, 3));
+        : 0.72 + 0.28 * (1 - Math.pow(1 - rawDevelop, 3));
       const leanMoving =
         Math.abs(targetLean.x - currentLean.x) + Math.abs(targetLean.y - currentLean.y) > 0.001;
       const themeMoving = Math.abs(themeTargetRef.current - nightMix) > 0.002;
       const interactive =
-        develop < 1 || activeWake || leanMoving || themeMoving || Math.abs(exit - lastExit) > 5e-4;
+        forceDraw || develop < 1 || activeWake || leanMoving || themeMoving || Math.abs(exit - lastExit) > 5e-4;
 
-      frameTick += 1;
-      if (!interactive && frameTick % 2 === 1) {
+      if (!interactive && lastDrawTs > 0 && now - lastDrawTs < 32) {
         if (visible && !reducedMotion && exit < 0.999) {
-          rafId = requestAnimationFrame(tick);
+          rafId = requestAnimationFrame((ts) => tick(ts));
         }
         return;
       }
 
       const safeNightMix =
-        dayLoaded && nightLoaded ? nightMix : nightLoaded ? 1 : 0;
+        dayLoaded && nightLoaded ? nightMix : nightLoaded ? 1 : dayLoaded ? 0 : themeTargetRef.current;
       const gr = DAY_GROUND[0] + (NIGHT_GROUND[0] - DAY_GROUND[0]) * safeNightMix;
       const gg = DAY_GROUND[1] + (NIGHT_GROUND[1] - DAY_GROUND[1]) * safeNightMix;
       const gb = DAY_GROUND[2] + (NIGHT_GROUND[2] - DAY_GROUND[2]) * safeNightMix;
@@ -466,6 +466,7 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
       gl.uniform1f(uniforms.dither, develop < 1 || exit > 0.001 ? 1 : 0);
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      lastDrawTs = now;
       if (canvas.style.opacity !== "1") {
         canvas.style.opacity = "1";
       }
@@ -600,7 +601,7 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
       if (ready) {
         cancelAnimationFrame(rafId);
         rafId = 0;
-        tick(performance.now());
+        tick(performance.now(), true);
       }
     });
 
@@ -657,18 +658,25 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
       aria-hidden="true"
       className="kr-zephium-sky pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
-      {/* Immediate photographic fallback underneath before WebGL develops */}
+      {/* Immediate photographic fallback matching active CSS theme before WebGL mounts */}
       <div
-        className="absolute inset-0 bg-cover bg-[50%_60%] transition-opacity duration-500"
+        className="hidden dark:block absolute inset-0 bg-cover bg-[50%_60%]"
         style={{
-          backgroundImage: `url(${isDark ? "/images/kodorun-cloud-night.png" : "/images/kodorun-cloud-day.png"})`,
+          backgroundImage: "url(/images/kodorun-cloud-night.png)",
+          transform: "scale(1.12)",
+        }}
+      />
+      <div
+        className="block dark:hidden absolute inset-0 bg-cover bg-[50%_60%]"
+        style={{
+          backgroundImage: "url(/images/kodorun-cloud-day.png)",
           transform: "scale(1.12)",
         }}
       />
       <canvas
         ref={canvasRef}
         data-zephium-clouds="active"
-        className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-200"
+        className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-300"
       />
     </div>
   );

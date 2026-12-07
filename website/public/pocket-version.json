@@ -1,0 +1,15 @@
+{
+  "version": "1.1.0",
+  "versionCode": 2,
+  "packageName": "dev.kodorun.pocket",
+  "arch": "arm64-v8a",
+  "minSdk": 26,
+  "targetSdk": 28,
+  "bytes": 5224102,
+  "sizeLabel": "4.98 MB",
+  "sha256": "C163EBFC0C58B960F85D554565E3DD3349756CF8546FE6A8E743B2CB6F59D2BD",
+  "android": "https://kodorun.vercel.app/downloads/kodopocket-v1.1.0-arm64.apk",
+  "downloadPath": "/downloads/kodopocket-v1.1.0-arm64.apk",
+  "updatedAt": "2026-12-08",
+  "notes": "KodoPocket v1.1.0: Apple iOS 26 Glisse Liquid Glass redesign with KodoRun twin floating top header, expanded active-lens bottom dock + Tools orb, calm workspace Home canvas, organized Drawer, and Multi-Agent Hub (ChatGPT Go/Plus/Pro, Gemini Pro/Ultra, Google Antigravity, Anthropic Claude Pro/Max, GitHub Copilot, OpenCode & 50+ APIs)."
+}

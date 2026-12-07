@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { fitCamera, screenOf } from "@/lib/studio-rig/camera";
 import {
   buildKodoRunScene,
@@ -133,11 +133,15 @@ function toneColor(
   }
 }
 
+const StaticRigLayer = memo(function StaticRigLayer({ html }: { html: string }) {
+  return <g dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
 export function HeroBridgeCanvas() {
   const uid = useId().replace(/:/g, "");
   const [mode, setMode] = useState<BridgeMode>("ai");
   const [exploded, setExploded] = useState(false);
-  const [agentIdx, setAgentIdx] = useState(0);
+  const agentIdx = 0;
   const [orbit, setOrbit] = useState<{ azimuth: number; elevation: number }>({
     azimuth: -70,
     elevation: 28,
@@ -172,25 +176,21 @@ export function HeroBridgeCanvas() {
     () =>
       buildKodoRunScene(cam, {
         mode,
-        agentId: AGENT_CYCLE[agentIdx % AGENT_CYCLE.length]!,
+        agentId: "claude",
         exploded,
         azimuth: orbit.azimuth,
         elevation: orbit.elevation,
         gearAngleRad: exploded ? Math.PI / 16 : 0,
       }),
-    [cam, mode, agentIdx, exploded, orbit.azimuth, orbit.elevation],
+    [cam, mode, exploded, orbit.azimuth, orbit.elevation],
   );
 
-  // Subtle ambient cycling of active agent when not pinned to another mode
+  const liveSceneRef = useRef({ cam, scene });
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      setAgentIdx((i) => (i + 1) % AGENT_CYCLE.length);
-    }, 3600);
-    return () => window.clearInterval(id);
-  }, []);
+    liveSceneRef.current = { cam, scene };
+  }, [cam, scene]);
 
-  // 60fps encrypted L2 packet shuttles traveling via pure SVG <use> transform updates (0 React re-renders)
+  // 60fps encrypted L2 packet shuttles traveling via pure SVG <use> transform updates (0 React re-renders, continuous clock)
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -198,6 +198,7 @@ export function HeroBridgeCanvas() {
     const t0 = performance.now();
 
     const tick = (now: number) => {
+      const { cam: curCam, scene: curScene } = liveSceneRef.current;
       const elapsed = Math.max(0, (now - t0) / 1000);
       const cycle = 3.2;
       const uOut = (elapsed % cycle) / cycle;
@@ -205,24 +206,24 @@ export function HeroBridgeCanvas() {
 
       const ptOut =
         uOut < 0.48
-          ? samplePolyline(scene.anchors.c2sPhoneToVault, uOut / 0.48).point
-          : samplePolyline(scene.anchors.c2sVaultToHost, (uOut - 0.48) / 0.52).point;
+          ? samplePolyline(curScene.anchors.c2sPhoneToVault, uOut / 0.48).point
+          : samplePolyline(curScene.anchors.c2sVaultToHost, (uOut - 0.48) / 0.52).point;
       const ptIn =
         uIn < 0.48
-          ? samplePolyline(scene.anchors.s2cHostToVault, uIn / 0.48).point
-          : samplePolyline(scene.anchors.s2cVaultToPhone, (uIn - 0.48) / 0.52).point;
+          ? samplePolyline(curScene.anchors.s2cHostToVault, uIn / 0.48).point
+          : samplePolyline(curScene.anchors.s2cVaultToPhone, (uIn - 0.48) / 0.52).point;
 
-      const sOut = screenOf(cam, ptOut);
-      const sIn = screenOf(cam, ptIn);
+      const sOut = screenOf(curCam, ptOut);
+      const sIn = screenOf(curCam, ptIn);
 
       if (shuttleOutRef.current) {
-        const dx = sOut[0] - scene.originScreen[0];
-        const dy = sOut[1] - scene.originScreen[1];
+        const dx = sOut[0] - curScene.originScreen[0];
+        const dy = sOut[1] - curScene.originScreen[1];
         shuttleOutRef.current.setAttribute("transform", `translate(${n1(dx)} ${n1(dy)})`);
       }
       if (shuttleInRef.current) {
-        const dx = sIn[0] - scene.originScreen[0];
-        const dy = sIn[1] - scene.originScreen[1];
+        const dx = sIn[0] - curScene.originScreen[0];
+        const dy = sIn[1] - curScene.originScreen[1];
         shuttleInRef.current.setAttribute("transform", `translate(${n1(dx)} ${n1(dy)})`);
       }
       raf = window.requestAnimationFrame(tick);
@@ -230,7 +231,7 @@ export function HeroBridgeCanvas() {
 
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [cam, scene]);
+  }, []);
 
   const activeMeta = MODE_META[mode];
   const currentAgentId = AGENT_CYCLE[agentIdx % AGENT_CYCLE.length]!;
@@ -330,7 +331,7 @@ export function HeroBridgeCanvas() {
           </defs>
 
           {/* 3-Point Studio Shaded Isometric Assemblies (Base Plinth, Dock, Phone, Relay Vault, Host Stack) */}
-          <g dangerouslySetInnerHTML={{ __html: scene.staticSvg }} />
+          <StaticRigLayer html={scene.staticSvg} />
 
           {/* Live Projected 2D OLED Interface Flush on the 3D Smartphone Glass Plane */}
           <g transform={scene.screenSvgTransform} clipPath={`url(#${screenClipId})`}>

@@ -8,7 +8,7 @@ const SECTIONS = [
   { id: "workflow", label: "Workflow" },
   { id: "architecture", label: "V2 E2EE" },
   { id: "features", label: "Capabilities" },
-  { id: "install", label: "Install" },
+  { id: "quickstart", label: "Install" },
   { id: "faq", label: "FAQ" },
 ] as const;
 

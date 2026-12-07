@@ -9,10 +9,22 @@ import { KubaiIcon } from "@/lib/kubai";
 import { GitHubBrandIcon, KodoRunLogoMark } from "@/components/icons/BrandMarks";
 import { KODORUN_PRODUCT } from "@/data/kodorun";
 
-const LEFT_LINKS = [
-  { href: "/#workflow", sectionId: "workflow", label: "Workflow" },
-  { href: "/#architecture", sectionId: "architecture", label: "Architecture" },
-  { href: "/#features", sectionId: "features", label: "Capabilities" },
+const KODO_RUN_LINKS = [
+  { href: "/kodorun#workflow", sectionId: "workflow", label: "Workflow" },
+  { href: "/kodorun#architecture", sectionId: "architecture", label: "Architecture" },
+  { href: "/kodorun#features", sectionId: "features", label: "Capabilities" },
+] as const;
+
+const POCKET_LINKS = [
+  { href: "/pocket#architecture", sectionId: "architecture", label: "Architecture" },
+  { href: "/pocket#sandbox", sectionId: "sandbox", label: "PRoot" },
+  { href: "/pocket#auth-vault", sectionId: "auth-vault", label: "Auth Vault" },
+] as const;
+
+const GATEWAY_LINKS = [
+  { href: "/", sectionId: "gateway", label: "Overview" },
+  { href: "/kodorun", sectionId: "kodorun", label: "KodoRun" },
+  { href: "/kodorun#architecture", sectionId: "architecture", label: "E2EE Spec" },
 ] as const;
 
 const RIGHT_LINKS = [
@@ -21,9 +33,9 @@ const RIGHT_LINKS = [
 ] as const;
 
 const MOBILE_LINKS = [
-  { href: "/#workflow", label: "Workflow & PTY", icon: "terminal" as const },
-  { href: "/#architecture", label: "System Schematic", icon: "shield-check" as const },
-  { href: "/#features", label: "Capabilities", icon: "cpu" as const },
+  { href: "/", label: "Choose App (Gateway)", icon: "layers" as const },
+  { href: "/kodorun", label: "KodoRun (PC Bridge)", icon: "terminal" as const },
+  { href: "/pocket", label: "KodoPocket (Standalone APK)", icon: "smartphone" as const },
   { href: "/install", label: "Install CLI & App", icon: "laptop" as const },
   { href: "/docs", label: "Architecture Docs", icon: "layers" as const },
 ];
@@ -42,7 +54,13 @@ export function Navbar() {
   const innerLineRef = useRef<SVGPathElement | null>(null);
 
   const unifiedClipId = `kr-notch-clip-${uid}`;
-  const effectiveActive = pathname === "/" ? activeSection : "";
+  const leftLinks =
+    pathname === "/kodorun"
+      ? KODO_RUN_LINKS
+      : pathname === "/pocket"
+        ? POCKET_LINKS
+        : GATEWAY_LINKS;
+  const effectiveActive = pathname === "/kodorun" || pathname === "/pocket" ? activeSection : "";
 
   useEffect(() => {
     const onResize = () => {
@@ -63,8 +81,8 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
-    if (pathname !== "/") return;
-    const ids = LEFT_LINKS.map((l) => l.sectionId);
+    if (pathname !== "/kodorun" && pathname !== "/pocket") return;
+    const ids = (pathname === "/kodorun" ? KODO_RUN_LINKS : POCKET_LINKS).map((l) => l.sectionId);
     const els = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -239,8 +257,8 @@ export function Navbar() {
             aria-label="Primary sections"
             className="hidden items-center gap-0.5 lg:flex"
           >
-            {LEFT_LINKS.map((item) => {
-              const isActive = effectiveActive === item.sectionId;
+            {leftLinks.map((item) => {
+              const isActive = effectiveActive === item.sectionId || pathname === item.href;
               return (
                 <Link
                   key={item.href}
@@ -271,14 +289,14 @@ export function Navbar() {
           >
             <KodoRunLogoMark className="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:scale-110 sm:h-10 sm:w-10" />
             <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
-              KodoRun
+              {pathname === "/pocket" ? "KodoPocket" : "KodoRun"}
             </span>
             <span className="hidden items-center gap-1 rounded-full border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--text-secondary)] sm:inline-flex">
               <span
                 className="h-1.5 w-1.5 rounded-full bg-[var(--emerald)]"
                 aria-hidden="true"
               />
-              <span>V1</span>
+              <span>{pathname === "/pocket" ? "v1.1" : "V1"}</span>
             </span>
           </Link>
 
@@ -304,6 +322,22 @@ export function Navbar() {
                   </Link>
                 );
               })}
+              <Link
+                href={pathname === "/pocket" ? "/kodorun" : "/pocket"}
+                className={`relative ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                  pathname === "/pocket"
+                    ? "border-[var(--panel-border)] bg-[var(--panel-bg)]/80 text-[var(--text-primary)] hover:border-[var(--accent)]"
+                    : "border-[#0055ff]/35 bg-[#0055ff]/10 text-[#0055ff] hover:border-[#0055ff]/60 dark:text-[#60a5fa]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    pathname === "/pocket" ? "bg-[var(--emerald)]" : "bg-[#0055ff]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{pathname === "/pocket" ? "KodoRun" : "KodoPocket"}</span>
+              </Link>
             </nav>
 
             <span
@@ -327,14 +361,14 @@ export function Navbar() {
             <ThemeToggle />
 
             <Link
-              href="/install"
+              href={pathname === "/pocket" ? "/pocket#release-apk" : "/install"}
               data-kubai-trigger
               className="kr-para kr-para-interactive inline-flex h-8 shrink-0 whitespace-nowrap bg-[var(--accent)] px-3 text-[12.5px] font-semibold text-white hover:brightness-110 sm:px-3.5"
             >
               <span className="kr-unskew gap-1.5">
                 <KubaiIcon name="terminal" mode="line" size={14} trigger="parent" />
-                <span className="hidden sm:inline">Run CLI</span>
-                <span className="sm:hidden">CLI</span>
+                <span className="hidden sm:inline">{pathname === "/pocket" ? "Get APK" : "Run CLI"}</span>
+                <span className="sm:hidden">{pathname === "/pocket" ? "APK" : "CLI"}</span>
               </span>
             </Link>
           </div>
