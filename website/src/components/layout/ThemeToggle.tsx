@@ -59,15 +59,14 @@ export function ThemeToggle() {
       data-kubai-trigger
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light theme (Warm Paper)" : "Dark theme (Obsidian)"}
-      className="kr-para kr-para-interactive inline-flex h-9 w-9 justify-center bg-[var(--panel-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      className="kr-para kr-para-interactive inline-flex h-8 w-8 shrink-0 justify-center bg-[var(--panel-bg)] text-[var(--text-primary)] hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
     >
       <span className="kr-unskew">
         {mounted ? (
           <KubaiIcon
             name={dark ? "sun" : "moon"}
             mode="line"
-            variant="line-duo"
-            size={17}
+            size={16}
             trigger="parent"
           />
         ) : (

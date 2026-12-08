@@ -439,19 +439,24 @@ export function PocketStormCanvas({ isDark }: PocketStormCanvasProps) {
       }
     }
 
+    const debugInfo = gl ? gl.getExtension("WEBGL_debug_renderer_info") : null;
+    const rendererStr =
+      gl && debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || "") : "";
+    const isSoftware = /swiftshader|llvmpipe|software|mesa offscreen|subzero/i.test(rendererStr);
+
     let w = 0;
     let h = 0;
     const resize = () => {
       const rect = glCanvas.getBoundingClientRect();
       w = Math.max(320, Math.round(rect.width));
       h = Math.max(320, Math.round(rect.height));
-      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+      const dpr = isSoftware ? 0.55 : Math.min(1.5, window.devicePixelRatio || 1);
       glCanvas.width = Math.round(w * dpr * 0.85);
       glCanvas.height = Math.round(h * dpr * 0.85);
-      fxCanvas.width = Math.round(w * dpr);
-      fxCanvas.height = Math.round(h * dpr);
+      fxCanvas.width = Math.round(w * (isSoftware ? 1 : dpr));
+      fxCanvas.height = Math.round(h * (isSoftware ? 1 : dpr));
       if (gl) gl.viewport(0, 0, glCanvas.width, glCanvas.height);
-      if (ctx2d) ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (ctx2d) ctx2d.setTransform(isSoftware ? 1 : dpr, 0, 0, isSoftware ? 1 : dpr, 0, 0);
     };
     resize();
 
@@ -518,8 +523,13 @@ export function PocketStormCanvas({ isDark }: PocketStormCanvasProps) {
     window.addEventListener("resize", resize);
 
     let lastFrameMs = performance.now();
+    let lastGlMs = 0;
     const frame = (now: number) => {
       if (!alive) return;
+      if (isSoftware && now - lastFrameMs < 90) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastFrameMs) / 1000);
       lastFrameMs = now;
       const t = (now - tStart) / 1000;
@@ -641,7 +651,8 @@ export function PocketStormCanvas({ isDark }: PocketStormCanvasProps) {
         }
       }
 
-      if (gl && prog && readyCount > 0) {
+      if (gl && prog && readyCount > 0 && (!isSoftware || now - lastGlMs >= 140)) {
+        lastGlMs = now;
         gl.useProgram(prog);
         gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
         gl.uniform2f(uImgSize, imgW, imgH);

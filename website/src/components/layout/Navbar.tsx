@@ -22,9 +22,9 @@ const POCKET_LINKS = [
 ] as const;
 
 const GATEWAY_LINKS = [
-  { href: "/", sectionId: "gateway", label: "Overview" },
+  { href: "/#compare", sectionId: "compare", label: "Compare" },
   { href: "/kodorun", sectionId: "kodorun", label: "KodoRun" },
-  { href: "/kodorun#architecture", sectionId: "architecture", label: "E2EE Spec" },
+  { href: "/pocket", sectionId: "pocket", label: "KodoPocket" },
 ] as const;
 
 const RIGHT_LINKS = [
@@ -132,7 +132,7 @@ export function Navbar() {
       const rightEdge = Math.min(w, cRect.right - hRect.left);
 
       // Taper curve smoothly on narrow viewports so wings stay legible
-      const shoulder = Math.min(w < 640 ? 34 : 54, leftEdge, w - rightEdge);
+      const shoulder = Math.min(w < 640 ? 22 : 54, leftEdge, w - rightEdge);
       const cOff = shoulder * 0.52;
 
       const clipD =
@@ -231,7 +231,7 @@ export function Navbar() {
         {/* Centered Interactive Notch Content + Bottom Cobalt Progress Tracer */}
         <div
           ref={centerRef}
-          className="relative z-10 flex h-full shrink-0 items-center justify-between gap-3 px-4 sm:px-6 lg:gap-5"
+          className="relative z-10 flex h-full max-w-[calc(100vw-28px)] shrink-0 items-center justify-between gap-3 px-3.5 sm:max-w-none sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-4"
         >
           {/* Mobile Menu Trigger (below lg) */}
           <button
@@ -255,7 +255,7 @@ export function Navbar() {
           {/* Desktop Left Navigation Trio */}
           <nav
             aria-label="Primary sections"
-            className="hidden items-center gap-0.5 lg:flex"
+            className="hidden items-center justify-end gap-0.5 lg:flex"
           >
             {leftLinks.map((item) => {
               const isActive = effectiveActive === item.sectionId || pathname === item.href;
@@ -281,14 +281,14 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Centered KodoRun Boxless Logo Emblem + V1 Badge */}
+          {/* Centered KodoRun Boxless Logo Emblem + Suite/Version Badge */}
           <Link
             href="/"
             onClick={() => setOpen(false)}
-            className="group flex shrink-0 items-center gap-2 rounded-xl px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="group flex shrink-0 items-center justify-self-center gap-2 rounded-xl px-1.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
-            <KodoRunLogoMark className="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:scale-110 sm:h-10 sm:w-10" />
-            <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-[var(--text-primary)]">
+            <KodoRunLogoMark className="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:scale-110 sm:h-9 sm:w-9" />
+            <span className="font-display text-[16.5px] font-bold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[17px]">
               {pathname === "/pocket" ? "KodoPocket" : "KodoRun"}
             </span>
             <span className="hidden items-center gap-1 rounded-full border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--text-secondary)] sm:inline-flex">
@@ -296,12 +296,12 @@ export function Navbar() {
                 className="h-1.5 w-1.5 rounded-full bg-[var(--emerald)]"
                 aria-hidden="true"
               />
-              <span>{pathname === "/pocket" ? "v1.1" : "V1"}</span>
+              <span>{pathname === "/pocket" ? "v1.1" : pathname === "/" ? "Suite" : "V1"}</span>
             </span>
           </Link>
 
           {/* Right Navigation + Controls */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center justify-start gap-2">
             <nav
               aria-label="Documentation and installation"
               className="hidden items-center gap-0.5 lg:flex"
@@ -322,27 +322,29 @@ export function Navbar() {
                   </Link>
                 );
               })}
-              <Link
-                href={pathname === "/pocket" ? "/kodorun" : "/pocket"}
-                className={`relative ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
-                  pathname === "/pocket"
-                    ? "border-[var(--panel-border)] bg-[var(--panel-bg)]/80 text-[var(--text-primary)] hover:border-[var(--accent)]"
-                    : "border-[#0055ff]/35 bg-[#0055ff]/10 text-[#0055ff] hover:border-[#0055ff]/60 dark:text-[#60a5fa]"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    pathname === "/pocket" ? "bg-[var(--emerald)]" : "bg-[#0055ff]"
+              {pathname !== "/" && (
+                <Link
+                  href={pathname === "/pocket" ? "/kodorun" : "/pocket"}
+                  className={`relative ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold transition-colors ${
+                    pathname === "/pocket"
+                      ? "border-[var(--panel-border)] bg-[var(--panel-bg)]/80 text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      : "border-[#0055ff]/35 bg-[#0055ff]/10 text-[#0055ff] hover:border-[#0055ff]/60 dark:text-[#60a5fa]"
                   }`}
-                  aria-hidden="true"
-                />
-                <span>{pathname === "/pocket" ? "KodoRun" : "KodoPocket"}</span>
-              </Link>
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      pathname === "/pocket" ? "bg-[var(--emerald)]" : "bg-[#0055ff]"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{pathname === "/pocket" ? "KodoRun" : "KodoPocket"}</span>
+                </Link>
+              )}
             </nav>
 
             <span
               aria-hidden="true"
-              className="mx-1 hidden h-4 w-px bg-[var(--divide)] lg:block"
+              className="mx-0.5 hidden h-4 w-px bg-[var(--divide)] lg:block"
             />
 
             <a

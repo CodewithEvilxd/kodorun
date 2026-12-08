@@ -346,7 +346,11 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const finePointer = window.matchMedia?.("(pointer: fine)").matches ?? false;
     const compact = window.innerWidth < 900;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5) * (compact ? 0.85 : 1);
+    const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+    const rendererStr = debugInfo ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || "") : "";
+    const isSoftware = /swiftshader|llvmpipe|software|mesa offscreen|subzero/i.test(rendererStr);
+    const minFrameMs = isSoftware ? 110 : 32;
+    let dpr = isSoftware ? 0.45 : Math.min(window.devicePixelRatio || 1, 1.5) * (compact ? 0.85 : 1);
 
     const syncSize = () => {
       const rect = container.getBoundingClientRect();
@@ -442,7 +446,7 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
       const interactive =
         forceDraw || develop < 1 || activeWake || leanMoving || themeMoving || Math.abs(exit - lastExit) > 5e-4;
 
-      if (!interactive && lastDrawTs > 0 && now - lastDrawTs < 32) {
+      if ((!interactive || isSoftware) && lastDrawTs > 0 && now - lastDrawTs < minFrameMs) {
         if (visible && !reducedMotion && exit < 0.999) {
           rafId = requestAnimationFrame((ts) => tick(ts));
         }
@@ -474,9 +478,9 @@ export function ZephiumCloudsCanvas({ isDark }: ZephiumCloudsCanvasProps) {
 
       sampleFrames += 1;
       if (dt > (interactive ? 1 / 40 : 0.05)) slowFrames += 1;
-      if (sampleFrames === 90) {
-        if (slowFrames > 30 && dpr > 0.6) {
-          dpr = Math.max(0.6, dpr * 0.75);
+      if (sampleFrames >= 16) {
+        if (slowFrames >= 6 && dpr > 0.55) {
+          dpr = Math.max(0.55, dpr * 0.72);
           syncSize();
         }
         sampleFrames = 0;

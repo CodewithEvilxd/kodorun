@@ -80,7 +80,7 @@ export function FooterHorizonBackdrop() {
         style={{
           background: isDark
             ? "linear-gradient(to bottom, rgba(11,11,14,1) 0%, rgba(11,11,14,0.46) 24%, rgba(11,11,14,0.52) 72%, rgba(11,11,14,0.72) 100%)"
-            : "linear-gradient(to bottom, rgba(245,244,242,1) 0%, rgba(245,244,242,0.48) 24%, rgba(245,244,242,0.50) 74%, rgba(245,244,242,0.68) 100%)",
+            : "linear-gradient(to bottom, rgba(245,244,242,1) 0%, rgba(245,244,242,0.78) 26%, rgba(245,244,242,0.82) 74%, rgba(245,244,242,0.92) 100%)",
         }}
       />
     </div>

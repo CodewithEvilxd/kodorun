@@ -96,7 +96,32 @@ html {
   scroll-behavior: smooth;
   background-color: var(--page-bg);
   color: var(--text-primary);
-  color-scheme: light dark;
+  color-scheme: light;
+  scrollbar-color: rgba(15, 23, 42, 0.22) #f5f4f2;
+  scrollbar-width: thin;
+}
+
+html.dark {
+  color-scheme: dark;
+  scrollbar-color: rgba(148, 163, 184, 0.28) #0b0b0e;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--page-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-tertiary) 35%, transparent);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-secondary) 55%, transparent);
 }
 
 body {

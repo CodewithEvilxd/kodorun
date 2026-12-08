@@ -47,7 +47,7 @@ export function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden pb-16 pt-24 sm:pb-24 sm:pt-28"
+      className="relative overflow-hidden pb-12 pt-20 sm:pb-16 sm:pt-[84px] lg:flex lg:min-h-[min(calc(100svh-1rem),760px)] lg:flex-col lg:justify-center lg:pb-10"
     >
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">

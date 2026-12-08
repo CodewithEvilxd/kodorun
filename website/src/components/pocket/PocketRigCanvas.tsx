@@ -72,9 +72,9 @@ const MODE_LABELS: Record<
   },
 };
 
-const BOX = { x: 24, y: 36, w: 724, h: 300 };
+const BOX = { x: 24, y: 30, w: 724, h: 278 };
 const BASE_VIEW_W = 780;
-const BASE_VIEW_H = 428;
+const BASE_VIEW_H = 374;
 const VIEWBOX_STR = `0 0 ${BASE_VIEW_W} ${BASE_VIEW_H}`;
 
 const WORLD_FIT_BOUNDS: readonly [number, number, number][] = [
@@ -416,8 +416,8 @@ export function PocketRigCanvas() {
       </div>
 
       {/* Bottom Interactive Mode Switcher + Telemetry Strip */}
-      <div className="mt-2.5 flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {MODES.map((m) => {
             const active = m.id === mode;
             return (
@@ -425,7 +425,7 @@ export function PocketRigCanvas() {
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
-                className={`kr-para kr-para-interactive px-3 py-1.5 font-mono text-[11px] font-bold ${
+                className={`kr-para kr-para-interactive px-2 py-1 font-mono text-[10px] font-bold ${
                   active
                     ? "bg-[var(--accent)] text-white border-[var(--accent)]"
                     : "bg-[var(--panel-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -437,7 +437,7 @@ export function PocketRigCanvas() {
           })}
         </div>
 
-        <div className="inline-flex w-fit shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 px-3 py-1.5 font-mono text-[10.5px] backdrop-blur-md">
+        <div className="inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--panel-border)] bg-[var(--panel-bg)]/90 px-2 py-1 font-mono text-[9.5px] backdrop-blur-md">
           <span className={`inline-flex items-center gap-1 font-semibold ${activeToneClass}`}>
             <MochiPhone className="h-3.5 w-3.5" />
             {meta.out}
