@@ -119,7 +119,7 @@ export function GatewayPortalShowcase() {
       <section
         id="compare"
         aria-label="Compare KodoRun and KodoPocket"
-        className="relative z-10 border-t border-[var(--panel-border)] bg-[var(--page-bg)] py-16 sm:py-24"
+        className="relative z-10 bg-[var(--page-bg)] py-16 sm:py-24"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">

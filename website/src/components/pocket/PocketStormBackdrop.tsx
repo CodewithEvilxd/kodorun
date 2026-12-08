@@ -28,14 +28,14 @@ export function PocketStormBackdrop() {
         className="pointer-events-none absolute inset-0 z-10 hidden dark:block"
         style={{
           background:
-            "linear-gradient(90deg, rgba(4, 7, 16, 0.74) 0%, rgba(4, 7, 16, 0.36) 40%, rgba(4, 7, 16, 0.04) 78%, transparent 100%)",
+            "linear-gradient(90deg, rgba(4, 7, 16, 0.74) 0%, rgba(4, 7, 16, 0.36) 40%, rgba(4, 7, 16, 0.04) 78%, transparent 100%), linear-gradient(to bottom, transparent 74%, rgba(11, 11, 14, 0.92) 94%, #0b0b0e 100%)",
         }}
       />
       <div
         className="pointer-events-none absolute inset-0 z-10 block dark:hidden"
         style={{
           background:
-            "linear-gradient(90deg, rgba(245, 244, 242, 0.80) 0%, rgba(245, 244, 242, 0.48) 38%, rgba(245, 244, 242, 0.06) 72%, transparent 100%)",
+            "linear-gradient(90deg, rgba(245, 244, 242, 0.80) 0%, rgba(245, 244, 242, 0.48) 38%, rgba(245, 244, 242, 0.06) 72%, transparent 100%), linear-gradient(to bottom, transparent 74%, rgba(245, 244, 242, 0.92) 94%, #f5f4f2 100%)",
         }}
       />
     </div>

@@ -186,7 +186,7 @@ export function PocketProviderStrip() {
   return (
     <section
       id="auth-vault"
-      className="scroll-mt-24 relative border-y border-[var(--subtle-divide)] bg-[var(--panel-bg)]/55 py-16 backdrop-blur-sm sm:py-20"
+      className="scroll-mt-24 relative bg-[var(--page-bg)] py-16 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* KodoRun-style centered editorial header with Trazo underline, arrow & sticker */}
